@@ -1,0 +1,430 @@
+@import "tailwindcss";
+
+/*
+|--------------------------------------------------------------------------
+| Café Order Portal Theme
+|--------------------------------------------------------------------------
+| Primary:   #2A7C13 - Deep Green
+| Secondary: #76C457 - Fresh Green
+| Cream:     #FFF8CF - Warm Cream
+| Beige:     #FBE6C2 - Soft Beige
+|--------------------------------------------------------------------------
+*/
+
+:root {
+  /* =========================================================
+     Brand Colors
+     ========================================================= */
+
+  --color-primary: #2a7c13;
+  --color-primary-hover: #236910;
+  --color-primary-light: #76c457;
+
+  --color-secondary: #76c457;
+  --color-secondary-hover: #65b449;
+
+  --color-cream: #fff8cf;
+  --color-beige: #fbe6c2;
+
+  /* =========================================================
+     Application Colors
+     ========================================================= */
+
+  /* Main page */
+  --color-background: #fff8cf;
+  --color-foreground: #1f2a1c;
+
+  /* Cards / surfaces */
+  --color-surface: #ffffff;
+  --color-surface-soft: #fbe6c2;
+
+  /* Borders */
+  --color-border: #e8dcae;
+  --color-border-light: #f1e9c9;
+
+  /* =========================================================
+     Text Colors
+     ========================================================= */
+
+  --color-text-primary: #1f2a1c;
+  --color-text-secondary: #53604d;
+  --color-text-muted: #7b8475;
+  --color-text-on-primary: #ffffff;
+
+  /* =========================================================
+     Order Status Colors
+     ========================================================= */
+
+  --color-success: #2a7c13;
+  --color-success-light: #e4f4dc;
+
+  --color-warning: #c88719;
+  --color-warning-light: #fff1cc;
+
+  --color-danger: #c0392b;
+  --color-danger-light: #fde5e2;
+
+  --color-info: #3b82a0;
+  --color-info-light: #e1f1f6;
+
+  /* =========================================================
+     Cart / Ordering
+     ========================================================= */
+
+  --color-cart: #2a7c13;
+  --color-cart-badge: #c0392b;
+
+  /* =========================================================
+     Shadows
+     ========================================================= */
+
+  --shadow-sm: 0 1px 3px rgba(42, 124, 19, 0.08);
+  --shadow-md: 0 4px 12px rgba(42, 124, 19, 0.12);
+  --shadow-lg: 0 10px 30px rgba(42, 124, 19, 0.15);
+
+  /* =========================================================
+     Border Radius
+     ========================================================= */
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+}
+
+@theme inline {
+  /* Brand */
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-light: var(--color-primary-light);
+
+  --color-secondary: var(--color-secondary);
+  --color-secondary-hover: var(--color-secondary-hover);
+
+  --color-cream: var(--color-cream);
+  --color-beige: var(--color-beige);
+
+  /* Application */
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-foreground);
+
+  --color-surface: var(--color-surface);
+  --color-surface-soft: var(--color-surface-soft);
+
+  --color-border: var(--color-border);
+  --color-border-light: var(--color-border-light);
+
+  /* Text */
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-on-primary: var(--color-text-on-primary);
+
+  /* Status */
+  --color-success: var(--color-success);
+  --color-success-light: var(--color-success-light);
+
+  --color-warning: var(--color-warning);
+  --color-warning-light: var(--color-warning-light);
+
+  --color-danger: var(--color-danger);
+  --color-danger-light: var(--color-danger-light);
+
+  --color-info: var(--color-info);
+  --color-info-light: var(--color-info-light);
+
+  /* Cart */
+  --color-cart: var(--color-cart);
+  --color-cart-badge: var(--color-cart-badge);
+
+  /* Radius */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-full: var(--radius-full);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Marketing Website & Web Login Theme
+|--------------------------------------------------------------------------
+| Primary:    #d9480f - Buttons, links and highlights
+| Secondary:  #ffe8cc - Badges and soft backgrounds
+| Background: #fffaf5 - Page background
+| Text:       #2b2118 - Headings and body text
+|--------------------------------------------------------------------------
+*/
+
+.main-marketing-theme {
+  --color-primary: #d9480f;
+  --color-primary-hover: #c93b07;
+  --color-primary-light: #ffe8cc;
+
+  --color-secondary: #ffe8cc;
+  --color-secondary-hover: #ffd8a8;
+  --color-secondary-light: #fff4e6;
+
+  --color-background: #fffaf5;
+  --color-foreground: #2b2118;
+
+  --color-surface: #ffffff;
+  --color-surface-soft: #fff4e6;
+
+  --color-border: #ede4dc;
+  --color-border-light: #f5ede6;
+
+  --color-text-primary: #2b2118;
+  --color-text-secondary: #786154;
+  --color-text-muted: #9c887e;
+  --color-text-on-primary: #ffffff;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Base
+|--------------------------------------------------------------------------
+*/
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+
+  /* background-color: var(--color-background); */
+  color: var(--color-foreground);
+
+  font-family:
+    Arial,
+    Helvetica,
+    sans-serif;
+
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Links
+|--------------------------------------------------------------------------
+*/
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Forms
+|--------------------------------------------------------------------------
+*/
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Images
+|--------------------------------------------------------------------------
+*/
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Selection
+|--------------------------------------------------------------------------
+*/
+
+::selection {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Scrollbar
+|--------------------------------------------------------------------------
+*/
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-cream);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-primary-light);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primary);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Menu Ordering Portal utilities
+|--------------------------------------------------------------------------
+| Small additions used by the ordering portal components (horizontal
+| scrolling offer/category rails that hide their scrollbar).
+*/
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Offer carousel (Swiper) pagination — match the brand palette instead of
+| Swiper's default black/gray bullets.
+|--------------------------------------------------------------------------
+*/
+
+.offer-pagination .swiper-pagination-bullet {
+  background: var(--color-border);
+  opacity: 1;
+  width: 6px;
+  height: 6px;
+  transition: all 0.2s ease;
+}
+
+.offer-pagination .swiper-pagination-bullet-active {
+  background: var(--color-primary);
+  width: 16px;
+  border-radius: var(--radius-full);
+}
+
+/* for pagination */
+
+.offer-pagination .swiper-pagination-bullet {
+  width: 6px;
+  height: 6px;
+  background: var(--color-border);
+  opacity: 1;
+  transition: all 0.3s ease;
+}
+
+.offer-pagination .swiper-pagination-bullet-active {
+  width: 20px;
+  border-radius: 3px;
+  background: var(--color-primary);
+}
+
+/* for tester */
+/* ─── Sonner toast theming ─────────────────────────────────────── */
+[data-sonner-toaster] {
+  --normal-bg: var(--color-surface);
+  --normal-text: var(--color-text-primary);
+  --normal-border: var(--color-border-light);
+  --success-bg: var(--color-success-light);
+  --success-text: var(--color-primary);
+  --success-border: color-mix(in srgb, var(--color-primary-light) 30%, transparent);
+  --error-bg: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  --error-text: var(--color-danger);
+  --error-border: color-mix(in srgb, var(--color-danger) 25%, transparent);
+  --border-radius: 16px;
+  --font-size: 13px;
+}
+
+[data-sonner-toast] {
+  font-family: inherit;
+  font-weight: 500;
+  box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.1),
+              0 8px 10px -6px rgb(0 0 0 / 0.1);
+}
+
+[data-sonner-toast] [data-title] {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+[data-sonner-toast] [data-description] {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+/* Align toasts with the right edge of the max-w-md portal on desktop */
+@media (min-width: 640px) {
+  [data-sonner-toaster][data-position="top-right"] {
+    right: max(16px, calc((100vw - 28rem) / 2 + 16px)) !important;
+  }
+}
+
+
+/* =========================================================
+   Custom Slim Scrollbar (KuchAur Primary Brand Color #d9480f)
+   ========================================================= */
+
+/* WebKit browsers (Chrome, Edge, Safari, Opera) */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #fffaf5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d9480f;
+  border-radius: 9999px;
+  border: 1px solid #fffaf5;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c93b07;
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d9480f #fffaf5;
+}
+
+/* =========================================================
+   Automated Demo Progress Animation
+   ========================================================= */
+@keyframes demoProgressFill {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-demo-progress {
+  animation: demoProgressFill 3.5s linear forwards;
+}

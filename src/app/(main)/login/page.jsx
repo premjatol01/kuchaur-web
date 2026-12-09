@@ -49,12 +49,17 @@ export default function LoginPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email, password, rememberMe }),
+        body: JSON.stringify({ email, password, rememberMe, portal: "restaurant_admin" }),
       });
 
       const data = await response.json();
 
       if (data.success) {
+        if (data.data?.user?.role !== "restaurant_admin") {
+          setError("Authentication failed: Only Restaurant Admin or Staff accounts can log in here.");
+          return;
+        }
+
         // Store locally on web client
         localStorage.setItem("restaurant_token", data.data.token);
         localStorage.setItem("restaurant_user", JSON.stringify(data.data.user));

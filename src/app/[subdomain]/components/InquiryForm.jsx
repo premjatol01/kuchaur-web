@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState } from "react";
 import {
   Send,
@@ -105,7 +106,7 @@ export default function InquiryForm({
 
     setIsSubmitting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+      const apiUrl = getApiUrl();
       const res = await fetch(`${apiUrl}/restaurant/website/public/inquiry/${subdomain}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

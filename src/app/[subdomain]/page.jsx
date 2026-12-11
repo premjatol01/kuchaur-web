@@ -1,3 +1,4 @@
+import { getApiUrl, getBackendOrigin } from "@/utils/apiUrl";
 import React from "react";
 import Link from "next/link";
 import PublicMapView from "./components/PublicMapView";
@@ -22,7 +23,7 @@ import {
   Percent,
 } from "lucide-react";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+const API_BASE = getBackendOrigin();
 const resolveMediaUrl = (url) => {
   if (!url) return "";
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
@@ -30,7 +31,7 @@ const resolveMediaUrl = (url) => {
 };
 
 async function getRestaurantData(subdomain, previewToken) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+  const apiUrl = getApiUrl();
   try {
     const url = previewToken
       ? `${apiUrl}/restaurants/portfolio/${subdomain}?preview=${previewToken}`

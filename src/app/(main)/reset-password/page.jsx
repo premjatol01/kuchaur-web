@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -52,7 +53,7 @@ function ResetPasswordForm() {
 
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/auth/reset-password`,
+        `${getApiUrl()}/auth/reset-password`,
         {
           method: "POST",
           headers: {

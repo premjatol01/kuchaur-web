@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
@@ -44,7 +45,7 @@ export default function MarketingPage() {
   const [maintenanceState, setMaintenanceState] = useState(null);
 
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    const apiUrl = getApiUrl();
     fetch(`${apiUrl}/platform-settings`, { cache: "no-store" })
       .then((res) => res.json())
       .then((json) => {

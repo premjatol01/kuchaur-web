@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -55,7 +56,7 @@ export default function MenuLayout({ children }) {
     setError(null);
     setVerificationLoading();
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    const apiUrl = getApiUrl();
     const currentMobile = useMenuOrderStore.getState().mobile?.number;
     const mobQuery = currentMobile ? `?customerMobile=${encodeURIComponent(currentMobile)}` : "";
 

@@ -1,3 +1,4 @@
+import { getBackendOrigin } from "@/utils/apiUrl";
 import React from "react";
 import Link from "next/link";
 import {
@@ -175,7 +176,7 @@ export default function PublicFooter({
   const displayAltEmail = contact?.alternateEmail;
   const displayWhatsapp = contact?.whatsapp || socialLinksData?.whatsapp;
 
-  const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+  const API_BASE = getBackendOrigin();
   const logoSrc = logo ? (logo.startsWith("http://") || logo.startsWith("https://") ? logo : `${API_BASE}${logo.startsWith("/") ? logo : `/${logo}`}`) : null;
 
   return (

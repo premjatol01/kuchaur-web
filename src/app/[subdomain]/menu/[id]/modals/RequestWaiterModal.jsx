@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useEffect } from "react";
 import { 
   Bell, 
@@ -115,7 +116,7 @@ export default function RequestWaiterModal({ isOpen, onClose }) {
     }
 
     setSubmitting(true);
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    const apiUrl = getApiUrl();
 
     try {
       const res = await fetch(`${apiUrl}/orders/public/request-waiter`, {

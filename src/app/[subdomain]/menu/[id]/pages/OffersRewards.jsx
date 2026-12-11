@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
@@ -124,7 +125,7 @@ const OffersRewards = () => {
       lastCheckedKeyRef.current = orderKey;
       setLoading(true);
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+      const apiUrl = getApiUrl();
 
       try {
         const res = await fetch(`${apiUrl}/public/offers/check-eligibility`, {

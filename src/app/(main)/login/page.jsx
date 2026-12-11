@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl, getRuntimeHostOrigin } from "@/utils/apiUrl";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -44,7 +45,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/auth/login`, {
+      const response = await fetch(`${getApiUrl()}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -71,7 +72,7 @@ export default function LoginPage() {
         localStorage.setItem("restaurant_remember", rememberMe ? "true" : "false");
 
         // Redirect to the restaurant-admin panel (running on port 3002)
-        const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3002";
+        const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || getRuntimeHostOrigin(3002);
         const queryParams = new URLSearchParams({
           token: data.data.token,
           remember: rememberMe ? "1" : "0",

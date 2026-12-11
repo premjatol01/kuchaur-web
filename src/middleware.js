@@ -17,7 +17,8 @@ export function middleware(req) {
     'localhost'
   ).toLowerCase();
 
-  const isLocalhost = currentHost === 'localhost' || currentHost === '127.0.0.1';
+  const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(currentHost) || currentHost.includes(':');
+  const isLocalhost = currentHost === 'localhost' || currentHost === '127.0.0.1' || isIpAddress;
 
   // Detect shared free hosting platforms (Vercel, Render) where wildcard DNS is not available
   const isVercelOrRender =

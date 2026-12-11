@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useMemo } from "react";
 import { Utensils, UtensilsCrossed, Star, Flame, Sparkles } from "lucide-react";
 
@@ -47,7 +48,7 @@ export default function PopularMenuSection({
     if (image.startsWith("http://") || image.startsWith("https://") || image.startsWith("data:")) {
       return image;
     }
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    const apiUrl = getApiUrl();
     const baseUrl = apiUrl.replace(/\/api\/?$/, "");
     return `${baseUrl}${image.startsWith("/") ? "" : "/"}${image}`;
   };

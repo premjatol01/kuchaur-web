@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import { useMemo } from "react";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
@@ -367,7 +368,7 @@ export const useMenuOrderStore = create(
           state.tableId;
         const sessionId = state.currentSession?._id;
 
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
         try {
           const res = await fetch(`${apiUrl}/orders/public/session/favorite`, {
             method: "POST",
@@ -606,7 +607,7 @@ export const useMenuOrderStore = create(
           get().tableId;
         if (!resolvedSubdomain || !resolvedTableId) return;
 
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
 
         try {
           const res = await fetch(
@@ -650,7 +651,7 @@ export const useMenuOrderStore = create(
         if (!resolvedSubdomain) return;
 
         set({ menuLoading: true });
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
         const baseUrl = apiUrl.replace("/api", "");
 
         const resolveImage = (img, fallback = "") => {
@@ -804,7 +805,7 @@ export const useMenuOrderStore = create(
           return { ok: false, error: "Enter a valid 10-digit mobile number" };
         }
 
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
 
         try {
           const res = await fetch(`${apiUrl}/otp/send`, {
@@ -855,7 +856,7 @@ export const useMenuOrderStore = create(
         const sessionId = get().currentSession?._id;
 
         const appliedOffer = get().appliedOffer;
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
 
         try {
           const res = await fetch(`${apiUrl}/orders/public/session/sync-customer`, {
@@ -924,7 +925,7 @@ export const useMenuOrderStore = create(
         }
 
         const cleanMobile = (get().mobile?.number || "").replace(/\D/g, "").slice(-10);
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
 
         try {
           const res = await fetch(`${apiUrl}/otp/verify`, {
@@ -973,7 +974,7 @@ export const useMenuOrderStore = create(
           return { ok: false, error: "A valid 10-digit mobile number is required to shift tables." };
         }
 
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
         try {
           const res = await fetch(`${apiUrl}/orders/public/change-table`, {
             method: "POST",
@@ -1117,7 +1118,7 @@ export const useMenuOrderStore = create(
           }
         }
 
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
 
         // Retrieve GPS coordinates if geofencing is enabled on restaurant
         let clientCoords = null;
@@ -1282,7 +1283,7 @@ export const useMenuOrderStore = create(
       // ---------------------------------------------------------------
       fetchPublicReviews: async (subdomain, customerMobile) => {
         if (!subdomain) return;
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
         const state = get();
         const mobileToUse = customerMobile || state.mobile?.number || (typeof window !== "undefined" ? localStorage.getItem("kuchaur_customer_mobile") || "" : "");
         const queryParam = mobileToUse ? `?customerMobile=${encodeURIComponent(mobileToUse)}` : "";
@@ -1329,7 +1330,7 @@ export const useMenuOrderStore = create(
           comment: comment ? comment.trim() : ""
         };
 
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+        const apiUrl = getApiUrl();
         try {
           const res = await fetch(`${apiUrl}/reviews/public`, {
             method: "POST",

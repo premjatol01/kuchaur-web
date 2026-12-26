@@ -10,6 +10,7 @@ export default function PublicMapView({
   address,
   restaurantName,
   showDirections = true,
+  compact = false,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -49,7 +50,7 @@ export default function PublicMapView({
           html: `
             <div style="position: relative; width: 34px; height: 42px; transform: translate(-17px, -42px);">
               <svg viewBox="0 0 24 32" width="34" height="42" style="filter: drop-shadow(0 4px 6px rgba(0,0,0,0.35));">
-                <path d="M12 0C5.373 0 0 5.373 0 12c0 9 12 20 12 20s12-11 12-20c0-6.627-5.373-12-12-12z" fill="#e11d48" stroke="#ffffff" stroke-width="1.5"/>
+                <path d="M12 0C5.373 0 0 5.373 0 12c0 9 12 20 12 20s12-11 12-20c0-6.627-5.373-12-12-12z" fill="#a21f22" stroke="#ffffff" stroke-width="1.5"/>
                 <circle cx="12" cy="12" r="4.5" fill="#ffffff" />
               </svg>
             </div>
@@ -93,9 +94,9 @@ export default function PublicMapView({
         backgroundColor: "var(--theme-surface)",
         borderColor: "var(--theme-border)",
       }}
-      className="rounded-2xl border overflow-hidden shadow-sm"
+      className="rounded-xl border overflow-hidden shadow-[0_12px_28px_rgba(0,0,0,0.12)]"
     >
-      <div className="relative" style={{ height: "360px", width: "100%" }}>
+      <div className="relative" style={{ height: compact ? "300px" : "360px", width: "100%" }}>
         {!mapLoaded && (
           <div className="absolute inset-0 bg-gray-50 flex items-center justify-center text-xs text-gray-400">
             Loading interactive map...
@@ -104,40 +105,42 @@ export default function PublicMapView({
         <div ref={containerRef} style={{ height: "100%", width: "100%", zIndex: 10 }} />
       </div>
 
-      <div
-        className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t"
-        style={{ borderColor: "var(--theme-border)" }}
-      >
-        <div className="flex items-start gap-2.5">
-          <MapPin className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--theme-primary)" }} />
-          <div>
-            <p className="text-sm font-semibold" style={{ color: "var(--theme-text)" }}>
-              {restaurantName || "Our Location"}
-            </p>
-            {address && (
-              <p className="text-xs mt-0.5" style={{ color: "var(--theme-text-muted)" }}>
-                {address}
+      {!compact && (
+        <div
+          className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t"
+          style={{ borderColor: "var(--theme-border)" }}
+        >
+          <div className="flex items-start gap-2.5">
+            <MapPin className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--theme-primary)" }} />
+            <div>
+              <p className="text-sm font-semibold" style={{ color: "var(--theme-text)" }}>
+                {restaurantName || "Our Location"}
               </p>
-            )}
+              {address && (
+                <p className="text-xs mt-0.5" style={{ color: "var(--theme-text-muted)" }}>
+                  {address}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
 
-        {showDirections && (
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              backgroundColor: "var(--theme-primary)",
-              color: "var(--theme-primary-text)",
-            }}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-transform hover:scale-105 shrink-0"
-          >
-            <Navigation className="w-4 h-4" />
-            <span>Get Directions</span>
-          </a>
-        )}
-      </div>
+          {showDirections && (
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                backgroundColor: "var(--theme-primary)",
+                color: "var(--theme-primary-text)",
+              }}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-transform hover:scale-105 shrink-0"
+            >
+              <Navigation className="w-4 h-4" />
+              <span>Get Directions</span>
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

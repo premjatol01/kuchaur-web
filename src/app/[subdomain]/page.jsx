@@ -1,32 +1,50 @@
 import { getApiUrl, getBackendOrigin } from "@/utils/apiUrl";
 import React from "react";
 import Link from "next/link";
+import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import "./portfolio.css";
+import PortfolioNavbar from "./components/PortfolioNavbar";
+import PortfolioOffersSection from "./components/PortfolioOffersSection";
+import PopularMenuSection from "./components/PopularMenuSection";
+import PublicGalleryCarousel from "./components/PublicGalleryCarousel";
+import PublicReviewsSection from "./components/PublicReviewsSection";
 import PublicMapView from "./components/PublicMapView";
 import InquiryForm from "./components/InquiryForm";
+import PublicHoursBoard from "./components/PublicHoursBoard";
 import PublicFooter from "./components/PublicFooter";
-import PopularMenuSection from "./components/PopularMenuSection";
-import PublicReviewsSection from "./components/PublicReviewsSection";
-import GoogleReviewBanner from "./components/GoogleReviewBanner";
-import BackToMenuButton from "./components/BackToMenuButton";
 import MaintenanceScreen from "@/components/MaintenanceScreen";
 import {
   Utensils,
   MapPin,
-  Clock,
-  Sparkles,
   ArrowRight,
   MessageCircle,
   Search,
   Home,
-  UtensilsCrossed,
-  Tag,
-  Percent,
+  Leaf,
+  ChefHat,
+  Heart,
+  Navigation,
+  Phone,
 } from "lucide-react";
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-serif",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-sans",
+});
 
 const API_BASE = getBackendOrigin();
 const resolveMediaUrl = (url) => {
   if (!url) return "";
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
+    return url;
+  }
   return `${API_BASE}${url.startsWith("/") ? url : `/${url}`}`;
 };
 
@@ -59,8 +77,7 @@ async function getRestaurantData(subdomain, previewToken) {
 
     const json = await res.json();
     return json?.success ? json.data : null;
-  } catch (err) {
-    // Backend may be offline or network unreachable
+  } catch {
     return null;
   }
 }
@@ -69,7 +86,10 @@ function normalizeHex(hex) {
   if (!hex || typeof hex !== "string") return null;
   let clean = hex.trim().replace(/^#/, "");
   if (clean.length === 3) {
-    clean = clean.split("").map((c) => c + c).join("");
+    clean = clean
+      .split("")
+      .map((c) => c + c)
+      .join("");
   }
   return clean.length === 6 ? `#${clean.toLowerCase()}` : null;
 }
@@ -88,9 +108,60 @@ function isDarkColor(hexColor) {
   return getContrastColor(hexColor) === "#ffffff";
 }
 
+function formatFullAddress(detAddr, addr, mapLoc, isPreviewMode = false) {
+  const loc = mapLoc || {};
+  const hasMapLoc = Boolean(loc.city || loc.street || loc.houseNumber || loc.addressLine);
+  const effectiveDet =
+    isPreviewMode && hasMapLoc
+      ? {
+          line1: loc.houseNumber || loc.line1,
+          line2: loc.street || loc.line2,
+          area: loc.area,
+          landmark: loc.landmark,
+          city: loc.city,
+          state: loc.state,
+          pincode: loc.pincode,
+          country: loc.country || "India",
+        }
+      : detAddr && (detAddr.line1 || detAddr.city)
+      ? detAddr
+      : {
+          line1: loc.houseNumber || loc.line1,
+          line2: loc.street || loc.line2,
+          area: loc.area,
+          landmark: loc.landmark,
+          city: loc.city,
+          state: loc.state,
+          pincode: loc.pincode,
+          country: loc.country || "India",
+        };
+
+  if (effectiveDet && typeof effectiveDet === "object") {
+    const parts = [
+      effectiveDet.line1,
+      effectiveDet.line2,
+      effectiveDet.area,
+      effectiveDet.landmark ? `Near ${effectiveDet.landmark}` : null,
+      effectiveDet.city,
+      effectiveDet.state,
+      effectiveDet.pincode,
+      effectiveDet.country || "India",
+    ].filter((p) => Boolean(p && String(p).trim()));
+    if (parts.length > 0) return parts.join(", ");
+  }
+  if (addr && typeof addr === "object") {
+    if (addr.fullAddress && addr.fullAddress.trim()) return addr.fullAddress.trim();
+    const parts = [addr.city, addr.state, addr.pincode, addr.country || "India"].filter((p) =>
+      Boolean(p && String(p).trim())
+    );
+    if (parts.length > 0) return parts.join(", ");
+  }
+  return addr?.city ? `${addr.city}, India` : "";
+}
+
 export default async function RestaurantPortfolioPage({ params, searchParams }) {
   const { subdomain } = await params;
-  const { preview } = await searchParams || {};
+  const { preview } = (await searchParams) || {};
   const restaurant = await getRestaurantData(subdomain, preview);
 
   if (restaurant?.isMaintenance) {
@@ -103,7 +174,6 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
     );
   }
 
-  // If no restaurant data is returned by the API or website is unpublished, show the not-found/unavailable page
   if (!restaurant || restaurant.isUnpublished || restaurant.isInactive) {
     const isInactive = restaurant?.isInactive;
     const isUnpublished = restaurant?.isUnpublished;
@@ -125,10 +195,18 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
 
           <div className="space-y-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#d9480f] bg-[#ffe8cc] px-3.5 py-1 rounded-full border border-[#d9480f]/20">
-              {isInactive ? "Temporarily Inactive" : isUnpublished ? "Unpublished • Not Available" : "404 • Not Found"}
+              {isInactive
+                ? "Temporarily Inactive"
+                : isUnpublished
+                ? "Unpublished • Not Available"
+                : "404 • Not Found"}
             </span>
             <h1 className="text-3xl font-extrabold text-[#2b2118] mt-3">
-              {isInactive ? "Restaurant Currently Closed" : isUnpublished ? "Website Currently Unavailable" : "Restaurant Not Found"}
+              {isInactive
+                ? "Restaurant Currently Closed"
+                : isUnpublished
+                ? "Website Currently Unavailable"
+                : "Restaurant Not Found"}
             </h1>
             <p className="text-sm text-[#786154] leading-relaxed">
               {isInactive
@@ -157,7 +235,6 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
     );
   }
 
-  // Restaurant details from database
   const {
     name = "Restaurant",
     tagline,
@@ -172,7 +249,6 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
     address,
     contact = {},
     businessHours = [],
-    socialLinks = {},
     googleReviewLink,
     websiteColors = {},
     sections = [],
@@ -183,11 +259,11 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
     reviewStats = {},
   } = restaurant;
 
-  // Derive theme colors (defaults match blush & mint or backend default)
-  const primary = normalizeHex(websiteColors?.primary) || "#f29191";
-  const secondary = normalizeHex(websiteColors?.secondary) || "#b1e5e6";
-  const background = normalizeHex(websiteColors?.background) || "#ffffff";
-  const text = normalizeHex(websiteColors?.text) || "#1f2937";
+  // Dynamic theme palette controlled from restaurant-panel > Website > Website Colors
+  const primary = normalizeHex(websiteColors?.primary) || "#9c2325";
+  const secondary = normalizeHex(websiteColors?.secondary) || "#f6c291";
+  const background = normalizeHex(websiteColors?.background) || "#fdf1db";
+  const text = normalizeHex(websiteColors?.text) || "#1f0f0b";
 
   const isDarkBg = isDarkColor(background);
   const primaryContrast = getContrastColor(primary);
@@ -196,25 +272,44 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
   const themeVars = {
     "--theme-primary": primary,
     "--theme-primary-text": primaryContrast,
+    "--theme-primary-dark": `color-mix(in srgb, ${primary} 72%, #000000)`,
+    "--theme-primary-soft": `color-mix(in srgb, ${primary} 14%, transparent)`,
     "--theme-secondary": secondary,
     "--theme-secondary-text": secondaryContrast,
+    "--theme-secondary-soft": `color-mix(in srgb, ${secondary} 28%, transparent)`,
     "--theme-background": background,
     "--theme-text": text,
+    "--theme-text-muted": `color-mix(in srgb, ${text} 72%, transparent)`,
+    "--theme-text-faint": `color-mix(in srgb, ${text} 48%, transparent)`,
     "--theme-surface": isDarkBg
-      ? `color-mix(in srgb, ${text} 9%, ${background})`
-      : `color-mix(in srgb, ${secondary} 9%, #ffffff)`,
+      ? `color-mix(in srgb, ${text} 8%, ${background})`
+      : `color-mix(in srgb, ${secondary} 22%, #ffffff)`,
     "--theme-surface-soft": isDarkBg
+      ? `color-mix(in srgb, ${text} 12%, ${background})`
+      : `color-mix(in srgb, ${secondary} 34%, ${background})`,
+    "--theme-input": isDarkBg
       ? `color-mix(in srgb, ${text} 5%, ${background})`
-      : `color-mix(in srgb, ${secondary} 18%, ${background})`,
-    "--theme-border": `color-mix(in srgb, ${text} 14%, transparent)`,
-    "--theme-border-subtle": `color-mix(in srgb, ${text} 8%, transparent)`,
-    "--theme-text-muted": `color-mix(in srgb, ${text} 70%, transparent)`,
-    "--theme-text-faint": `color-mix(in srgb, ${text} 45%, transparent)`,
-    "--theme-primary-soft": `color-mix(in srgb, ${primary} 15%, transparent)`,
-    "--theme-secondary-soft": `color-mix(in srgb, ${secondary} 25%, transparent)`,
+      : `color-mix(in srgb, ${background} 75%, #ffffff)`,
+    "--theme-border": `color-mix(in srgb, ${text} 24%, transparent)`,
+    "--theme-border-subtle": `color-mix(in srgb, ${text} 12%, transparent)`,
+    "--theme-band-bg": primary,
+    "--theme-band-text": primaryContrast,
+    "--theme-band-muted": `color-mix(in srgb, ${primaryContrast} 84%, transparent)`,
+    "--theme-band-wave": `color-mix(in srgb, ${primary} 66%, #000000)`,
+    "--theme-gallery-bg": isDarkBg
+      ? `color-mix(in srgb, ${background} 90%, #000000)`
+      : `color-mix(in srgb, ${primary} 14%, #140608)`,
+    "--theme-footer-bg": isDarkBg
+      ? `color-mix(in srgb, ${background} 86%, #000000)`
+      : `color-mix(in srgb, ${primary} 18%, #160709)`,
+    "--theme-nav-bg": isDarkBg
+      ? `color-mix(in srgb, ${background} 84%, transparent)`
+      : "rgba(24, 9, 12, 0.80)",
+    "--theme-nav-bg-scrolled": isDarkBg
+      ? `color-mix(in srgb, ${background} 96%, transparent)`
+      : "rgba(22, 8, 10, 0.95)",
   };
 
-  // Section finders: check if section is present and enabled from restaurant-admin
   const isSectionEnabled = (id) => {
     const sec = sections?.find((s) => s.sectionId === id || s.type === id || s.id === id);
     return Boolean(sec && sec.enabled !== false);
@@ -224,94 +319,90 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
   const aboutSection = sections?.find((s) => s.sectionId === "about" || s.type === "about");
   const menuSection = sections?.find((s) => s.sectionId === "menu" || s.type === "menu");
   const offersSection = sections?.find((s) => s.sectionId === "offers" || s.type === "offers");
-  const googleReviewSection = sections?.find((s) => s.sectionId === "googleReview" || s.type === "googleReview" || s.id === "googleReview");
+  const googleReviewSection = sections?.find(
+    (s) => s.sectionId === "googleReview" || s.type === "googleReview" || s.id === "googleReview"
+  );
   const gallerySection = sections?.find((s) => s.sectionId === "gallery" || s.type === "gallery");
   const reviewsSection = sections?.find((s) => s.sectionId === "reviews" || s.type === "reviews");
   const hoursSection = sections?.find((s) => s.sectionId === "hours" || s.type === "hours");
   const mapSection = sections?.find((s) => s.sectionId === "map" || s.type === "map");
   const inquirySection = sections?.find((s) => s.sectionId === "inquiry" || s.type === "inquiry");
-  const footerSection = sections?.find((s) => (s.sectionId === "footer" || s.type === "footer") && s.enabled !== false);
+  const footerSection = sections?.find(
+    (s) => (s.sectionId === "footer" || s.type === "footer") && s.enabled !== false
+  );
 
   const heroHeading = heroSection?.content?.heading || name;
   const heroDescription =
     heroSection?.content?.description ||
     shortDescription ||
     fullDescription ||
-    "Welcome to our restaurant! Explore our full digital menu and enjoy freshly prepared dishes at your table.";
-  const heroButtonText = heroSection?.content?.buttonText || "Browse Digital Menu";
+    "Experience delicious food made with fresh ingredients. Join us for an unforgettable culinary journey.";
+  const heroButtonText = heroSection?.content?.buttonText || "Explore Menu";
   const heroCover = heroSection?.content?.imageUrl || coverImage;
 
-  const aboutTitle = aboutSection?.content?.title || "About Us";
+  const aboutTitle = aboutSection?.content?.title || "About Our Kitchen";
   const aboutDescription =
     aboutSection?.content?.description ||
     fullDescription ||
     shortDescription ||
-    "";
-  const aboutImage = aboutSection?.content?.imageUrl || aboutSection?.content?.image;
-
-  const formatFullAddress = (detAddr, addr, mapLoc, isPreviewMode = false) => {
-    const loc = mapLoc || {};
-    const hasMapLoc = Boolean(loc.city || loc.street || loc.houseNumber || loc.addressLine);
-    const effectiveDet = (isPreviewMode && hasMapLoc)
-      ? {
-          line1: loc.houseNumber || loc.line1,
-          line2: loc.street || loc.line2,
-          area: loc.area,
-          landmark: loc.landmark,
-          city: loc.city,
-          state: loc.state,
-          pincode: loc.pincode,
-          country: loc.country || "India"
-        }
-      : (detAddr && (detAddr.line1 || detAddr.city))
-        ? detAddr
-        : {
-            line1: loc.houseNumber || loc.line1,
-            line2: loc.street || loc.line2,
-            area: loc.area,
-            landmark: loc.landmark,
-            city: loc.city,
-            state: loc.state,
-            pincode: loc.pincode,
-            country: loc.country || "India"
-          };
-
-    if (effectiveDet && typeof effectiveDet === "object") {
-      const parts = [
-        effectiveDet.line1,
-        effectiveDet.line2,
-        effectiveDet.area,
-        effectiveDet.landmark ? `Near ${effectiveDet.landmark}` : null,
-        effectiveDet.city,
-        effectiveDet.state,
-        effectiveDet.pincode,
-        effectiveDet.country || "India",
-      ].filter((p) => Boolean(p && String(p).trim()));
-      if (parts.length > 0) return parts.join(", ");
-    }
-    if (addr && typeof addr === "object") {
-      if (addr.fullAddress && addr.fullAddress.trim()) return addr.fullAddress.trim();
-      const parts = [addr.city, addr.state, addr.pincode, addr.country || "India"]
-        .filter((p) => Boolean(p && String(p).trim()));
-      if (parts.length > 0) return parts.join(", ");
-    }
-    return addr?.city ? `${addr.city}, India` : "";
-  };
+    "We serve fresh, flavourful food made with quality ingredients and a passion for great taste.";
+  const aboutImage = aboutSection?.content?.imageUrl || aboutSection?.content?.image || heroCover;
 
   const isPreview = Boolean(preview);
-  const displayCity = (isPreview && mapSection?.content?.location?.city)
-    ? mapSection.content.location.city
-    : (detailedAddress?.city || mapSection?.content?.location?.city || address?.city || "Local City");
-  const displayAddress = formatFullAddress(detailedAddress, address, mapSection?.content?.location, isPreview);
+  const displayCity =
+    isPreview && mapSection?.content?.location?.city
+      ? mapSection.content.location.city
+      : detailedAddress?.city || mapSection?.content?.location?.city || address?.city || "Local City";
+  const displayAddress = formatFullAddress(
+    detailedAddress,
+    address,
+    mapSection?.content?.location,
+    isPreview
+  );
+
+  const cleanWa = contact?.whatsapp ? contact.whatsapp.replace(/[^0-9]/g, "") : "";
+  const waHref = cleanWa
+    ? `https://wa.me/${cleanWa.length === 10 ? `91${cleanWa}` : cleanWa}`
+    : "";
+
+  const displayPhone = contact?.primaryPhone || contact?.phone || contact?.supportPhone;
+
+  const mapLat = mapSection?.content?.location?.latitude;
+  const mapLng = mapSection?.content?.location?.longitude;
+  const numLat = parseFloat(mapLat);
+  const numLng = parseFloat(mapLng);
+  const hasCoords = !isNaN(numLat) && !isNaN(numLng) && numLat !== 0 && numLng !== 0;
+  const directionsUrl = hasCoords
+    ? `https://www.google.com/maps/dir/?api=1&destination=${numLat},${numLng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        displayAddress || `${name} ${displayCity}`
+      )}`;
+
+  const showUnifiedReviews = isSectionEnabled("reviews") || isSectionEnabled("googleReview");
+  const showGallery =
+    isSectionEnabled("gallery") && (gallerySection?.content?.images?.length || 0) > 0;
+
+  const navLinks = [
+    isSectionEnabled("menu") && { id: "menu", label: "Menu", href: "#menu" },
+    isSectionEnabled("offers") && { id: "offers", label: "Offers", href: "#offers" },
+    isSectionEnabled("about") && { id: "about", label: "About", href: "#about" },
+    showGallery && { id: "gallery", label: "Gallery", href: "#gallery" },
+    showUnifiedReviews && { id: "reviews", label: "Reviews", href: "#reviews" },
+    isSectionEnabled("map") && { id: "map", label: "Location", href: "#map" },
+    isSectionEnabled("inquiry") && { id: "inquiry", label: "Contact", href: "#inquiry" },
+  ].filter(Boolean);
+
+  const resolvedGalleryImages = (gallerySection?.content?.images || []).map((img) => ({
+    ...img,
+    resolvedUrl: resolveMediaUrl(img.url),
+  }));
+
+  const stampText = `• ${name.toUpperCase().slice(0, 22)} • ${displayCity.toUpperCase().slice(0, 14)}`;
 
   return (
     <div
-      style={{
-        ...themeVars,
-        backgroundColor: "var(--theme-background)",
-        color: "var(--theme-text)",
-      }}
-      className="min-h-screen font-sans antialiased transition-colors duration-200"
+      style={themeVars}
+      className={`portfolio-shell min-h-screen flex flex-col transition-colors duration-200 ${playfair.variable} ${plusJakarta.variable}`}
     >
       {/* Preview Mode Banner */}
       {preview && (
@@ -320,653 +411,520 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
           Preview Mode — These are your unpublished draft changes. Publish to make them live.
         </div>
       )}
-      {/* ───────────────── TOP NAV ───────────────── */}
-      <header
-        style={{
-          backgroundColor: "color-mix(in srgb, var(--theme-background) 88%, transparent)",
-          borderColor: "var(--theme-border)",
-        }}
-        className="sticky top-0 z-40 backdrop-blur-md border-b"
-      >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {logo ? (
+
+      {/* ───────────────── NAVBAR ───────────────── */}
+      <PortfolioNavbar
+        subdomain={subdomain}
+        restaurantName={name}
+        logoUrl={logo ? resolveMediaUrl(logo) : ""}
+        establishmentYear={establishmentYear}
+        displayCity={displayCity}
+        tagline={tagline}
+        whatsappNumber={contact?.whatsapp}
+        navLinks={navLinks}
+        menuEnabled={isSectionEnabled("menu")}
+        inquiryEnabled={isSectionEnabled("inquiry")}
+      />
+
+      <main className="flex-1">
+        {/* ───────────────── 1. HERO SECTION ───────────────── */}
+        {isSectionEnabled("hero") && (
+          <section className="portfolio-hero" id="hero">
+            {heroCover && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={resolveMediaUrl(logo)}
-                alt={name}
-                className="w-10 h-10 rounded-xl object-cover border"
-                style={{ borderColor: "var(--theme-border)" }}
-              />
-            ) : (
-              <div
-                className="w-10 h-10 rounded-xl border flex items-center justify-center font-bold"
-                style={{
-                  backgroundColor: "var(--theme-primary-soft)",
-                  borderColor: "color-mix(in srgb, var(--theme-primary) 30%, transparent)",
-                  color: "var(--theme-primary)",
-                }}
-              >
-                <Utensils className="w-5 h-5" />
-              </div>
-            )}
-            <div>
-              <h1
-                style={{ color: "var(--theme-text)" }}
-                className="text-base sm:text-lg font-bold leading-tight"
-              >
-                {name}
-              </h1>
-              {tagline && (
-                <p
-                  style={{ color: "var(--theme-text-muted)" }}
-                  className="text-xs hidden sm:block truncate max-w-xs"
-                >
-                  {tagline}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Quick Header Navigation for enabled sections */}
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold" style={{ color: "var(--theme-text-muted)" }}>
-            <a href="#hero" className="hover:opacity-80 transition-opacity">Home</a>
-            {isSectionEnabled("about") && (
-              <a href="#about" className="hover:opacity-80 transition-opacity">About</a>
-            )}
-            {isSectionEnabled("menu") && (
-              <a href="#menu" className="hover:opacity-80 transition-opacity">Menu</a>
-            )}
-            {isSectionEnabled("offers") && (
-              <a href="#offers" className="hover:opacity-80 transition-opacity">Offers</a>
-            )}
-            {isSectionEnabled("gallery") && (
-              <a href="#gallery" className="hover:opacity-80 transition-opacity">Gallery</a>
-            )}
-            {isSectionEnabled("reviews") && (
-              <a href="#reviews" className="hover:opacity-80 transition-opacity">Reviews</a>
-            )}
-            {isSectionEnabled("map") && (
-              <a href="#map" className="hover:opacity-80 transition-opacity">Location</a>
-            )}
-            {isSectionEnabled("inquiry") && (
-              <a href="#inquiry" className="hover:opacity-80 transition-opacity">Contact</a>
-            )}
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <BackToMenuButton subdomain={subdomain} />
-            {contact?.whatsapp && (
-              <a
-                href={`https://wa.me/${contact.whatsapp.replace(/[^0-9]/g, "")}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  backgroundColor: "var(--theme-primary-soft)",
-                  color: "var(--theme-primary)",
-                  borderColor: "color-mix(in srgb, var(--theme-primary) 30%, transparent)",
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border font-semibold text-xs transition-all hover:opacity-90"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-                <span>WhatsApp</span>
-              </a>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* ───────────────── 1. HERO SECTION (Only if enabled) ───────────────── */}
-      {isSectionEnabled("hero") && (
-        <section id="hero" className="relative overflow-hidden pt-8 pb-16">
-          {heroCover && (
-            <div className="absolute inset-0 z-0 opacity-20">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={resolveMediaUrl(heroCover)}
                 alt={name}
-                className="w-full h-full object-cover blur-sm"
+                className="portfolio-hero-bg"
               />
-            </div>
-          )}
-          <div
-            style={{
-              background: `linear-gradient(to bottom, transparent, var(--theme-background))`,
-            }}
-            className="absolute inset-0 z-0"
-          />
+            )}
+            <div className="portfolio-hero-overlay" />
 
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
-            <div className="max-w-3xl space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                {restaurantType && (
-                  <span
-                    style={{
-                      backgroundColor: "var(--theme-primary-soft)",
-                      color: "var(--theme-primary)",
-                      borderColor: "color-mix(in srgb, var(--theme-primary) 30%, transparent)",
-                    }}
-                    className="text-xs font-semibold px-2.5 py-1 rounded-full border"
-                  >
-                    {restaurantType}
-                  </span>
-                )}
-                {establishmentYear && (
-                  <span
-                    style={{
-                      backgroundColor: "var(--theme-surface)",
-                      color: "var(--theme-text-muted)",
-                      borderColor: "var(--theme-border)",
-                    }}
-                    className="text-xs px-2.5 py-1 rounded-full border"
-                  >
-                    Est. {establishmentYear}
-                  </span>
-                )}
-                <span
-                  style={{
-                    backgroundColor: "var(--theme-surface)",
-                    color: "var(--theme-text-muted)",
-                    borderColor: "var(--theme-border)",
-                  }}
-                  className="text-xs px-2.5 py-1 rounded-full border flex items-center gap-1"
+            {/* Subtle Vintage Circular Stamp */}
+            <div className="portfolio-hero-stamp hidden md:block" aria-hidden="true">
+              <svg viewBox="0 0 120 120" width="96" height="96">
+                <defs>
+                  <path
+                    id="heroStampCircle"
+                    d="M60,60 m-40,0 a40,40 0 1,1 80,0 a40,40 0 1,1 -80,0"
+                  />
+                </defs>
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="54"
+                  fill="rgba(255,244,225,0.08)"
+                  stroke="rgba(255,244,225,0.35)"
+                  strokeWidth="1.2"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="30"
+                  fill="none"
+                  stroke="rgba(255,244,225,0.28)"
+                  strokeWidth="0.9"
+                  strokeDasharray="2 3"
+                />
+                <text
+                  fill="rgba(255,244,225,0.55)"
+                  fontSize="7.4"
+                  fontWeight="700"
+                  letterSpacing="1.6"
                 >
-                  <MapPin className="w-3 h-3" />
-                  <span>{displayCity}</span>
-                </span>
+                  <textPath href="#heroStampCircle" startOffset="4%">
+                    {stampText}
+                  </textPath>
+                </text>
+                <text
+                  x="60"
+                  y="56"
+                  textAnchor="middle"
+                  fill="rgba(255,244,225,0.6)"
+                  fontSize="8"
+                  fontWeight="700"
+                >
+                  EST.
+                </text>
+                <text
+                  x="60"
+                  y="69"
+                  textAnchor="middle"
+                  fill="rgba(255,244,225,0.72)"
+                  fontSize="11"
+                  fontWeight="800"
+                >
+                  {establishmentYear || new Date().getFullYear()}
+                </text>
+              </svg>
+            </div>
+
+            <div className="portfolio-container relative z-10 py-14 sm:py-16">
+              <div className="max-w-xl">
+                {(restaurantType || (cuisineTypes && cuisineTypes.length > 0)) && (
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    {restaurantType && (
+                      <span
+                        className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full"
+                        style={{
+                          backgroundColor: "var(--theme-primary)",
+                          color: "var(--theme-primary-text)",
+                        }}
+                      >
+                        {restaurantType}
+                      </span>
+                    )}
+                    {cuisineTypes.slice(0, 3).map((cuisine, idx) => (
+                      <span
+                        key={idx}
+                        className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/10 text-[#f4e9e2] border border-white/20 backdrop-blur-xs"
+                      >
+                        {cuisine}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <h1 className="portfolio-serif text-4xl sm:text-5xl lg:text-[3.7rem] font-semibold leading-[1.07] tracking-tight text-[#fffcf7]">
+                  {heroHeading}
+                </h1>
+
+                <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#f4e9e2]/90 max-w-md">
+                  {heroDescription}
+                </p>
+
+                <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                  {isSectionEnabled("menu") && (
+                    <a
+                      href="#menu"
+                      style={{
+                        backgroundColor: "var(--theme-primary)",
+                        color: "var(--theme-primary-text)",
+                        boxShadow:
+                          "0 8px 20px color-mix(in srgb, var(--theme-primary) 40%, transparent)",
+                      }}
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold transition-all hover:opacity-90 hover:-translate-y-0.5"
+                    >
+                      <span>{heroButtonText}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </a>
+                  )}
+
+                  {waHref ? (
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#14080a]/45 border border-white/50 text-[#fff9f4] text-sm font-medium backdrop-blur-xs hover:bg-white/15 transition-all hover:-translate-y-0.5"
+                    >
+                      <span>WhatsApp Us</span>
+                      <MessageCircle className="w-4 h-4" />
+                    </a>
+                  ) : (
+                    isSectionEnabled("inquiry") && (
+                      <a
+                        href="#inquiry"
+                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#14080a]/45 border border-white/50 text-[#fff9f4] text-sm font-medium backdrop-blur-xs hover:bg-white/15 transition-all hover:-translate-y-0.5"
+                      >
+                        <span>Reserve / Inquire</span>
+                      </a>
+                    )
+                  )}
+                </div>
               </div>
+            </div>
+          </section>
+        )}
 
-              <h2
-                style={{ color: "var(--theme-text)" }}
-                className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight"
+        {/* ───────────────── 2. ABOUT OUR KITCHEN ───────────────── */}
+        {isSectionEnabled("about") && (
+          <section
+            id="about"
+            className="py-16 sm:py-20"
+            style={{ backgroundColor: "var(--theme-background)" }}
+          >
+            <div className="portfolio-container">
+              <div
+                className={`grid grid-cols-1 ${
+                  aboutImage ? "lg:grid-cols-[0.92fr_1.15fr] gap-12 lg:gap-14" : "max-w-3xl"
+                } items-center`}
               >
-                {heroHeading}
-              </h2>
+                {aboutImage && (
+                  <div className="portfolio-about-visual">
+                    <div className="portfolio-about-shape-primary" aria-hidden="true" />
+                    <div className="portfolio-about-shape-secondary" aria-hidden="true" />
+                    <div className="portfolio-about-shape-accent" aria-hidden="true" />
+                    <div className="portfolio-about-photo-frame">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={resolveMediaUrl(aboutImage)}
+                        alt={aboutTitle}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                )}
 
-              <p
-                style={{ color: "var(--theme-text-muted)" }}
-                className="text-sm sm:text-base leading-relaxed max-w-2xl"
-              >
-                {heroDescription}
-              </p>
+                <div>
+                  <h2 className="portfolio-section-title">{aboutTitle}</h2>
+                  {aboutDescription && (
+                    <p
+                      className="mt-3.5 text-sm sm:text-[15px] leading-relaxed whitespace-pre-line max-w-xl"
+                      style={{ color: "var(--theme-text-muted)" }}
+                    >
+                      {aboutDescription}
+                    </p>
+                  )}
 
-              {cuisineTypes && cuisineTypes.length > 0 && (
-                <div className="pt-2 flex flex-wrap gap-2">
-                  {cuisineTypes.map((cuisine, idx) => (
-                    <span
-                      key={idx}
+                  <div className="mt-7 flex flex-wrap gap-6 sm:gap-7">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="w-10 h-10 rounded-xl border grid place-items-center shrink-0"
+                        style={{
+                          backgroundColor: "var(--theme-surface)",
+                          borderColor: "var(--theme-border)",
+                          color: "var(--theme-primary)",
+                        }}
+                      >
+                        <Leaf className="w-5 h-5" />
+                      </span>
+                      <span
+                        className="text-xs font-bold leading-tight"
+                        style={{ color: "var(--theme-text)" }}
+                      >
+                        Fresh
+                        <br />
+                        Ingredients
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="w-10 h-10 rounded-xl border grid place-items-center shrink-0"
+                        style={{
+                          backgroundColor: "var(--theme-surface)",
+                          borderColor: "var(--theme-border)",
+                          color: "var(--theme-primary)",
+                        }}
+                      >
+                        <ChefHat className="w-5 h-5" />
+                      </span>
+                      <span
+                        className="text-xs font-bold leading-tight"
+                        style={{ color: "var(--theme-text)" }}
+                      >
+                        Chef
+                        <br />
+                        Crafted
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="w-10 h-10 rounded-xl border grid place-items-center shrink-0"
+                        style={{
+                          backgroundColor: "var(--theme-surface)",
+                          borderColor: "var(--theme-border)",
+                          color: "var(--theme-primary)",
+                        }}
+                      >
+                        <Heart className="w-5 h-5" />
+                      </span>
+                      <span
+                        className="text-xs font-bold leading-tight"
+                        style={{ color: "var(--theme-text)" }}
+                      >
+                        Made
+                        <br />
+                        with Care
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ───────────────── 3. SPECIAL OFFERS BAND ───────────────── */}
+        {isSectionEnabled("offers") && (
+          <PortfolioOffersSection offersSection={offersSection} activeOffers={activeOffers} />
+        )}
+
+        {/* ───────────────── 4. INTERACTIVE MENU ───────────────── */}
+        {isSectionEnabled("menu") && (
+          <PopularMenuSection
+            menuSection={menuSection}
+            popularCategories={popularCategories}
+            fallbackItems={popularItems}
+          />
+        )}
+
+        {/* ───────────────── 5. OUR GALLERY 3D CAROUSEL ───────────────── */}
+        {showGallery && (
+          <PublicGalleryCarousel
+            title={gallerySection.content?.title || gallerySection.title || "Our Gallery"}
+            description={
+              gallerySection.content?.description ||
+              gallerySection.description ||
+              "A little taste of what's on the table."
+            }
+            images={resolvedGalleryImages}
+          />
+        )}
+
+        {/* ───────────────── 6. UNIFIED REVIEWS + GOOGLE REVIEW BUTTON ───────────────── */}
+        {showUnifiedReviews && (
+          <PublicReviewsSection
+            reviewsSection={reviewsSection}
+            googleReviewSection={googleReviewSection}
+            googleReviewFallbackLink={googleReviewLink}
+            reviews={reviews}
+            reviewStats={reviewStats}
+            showGoogleReviewCta={
+              isSectionEnabled("googleReview") || Boolean(googleReviewLink)
+            }
+          />
+        )}
+
+        {/* ───────────────── 7. FIND US + DYNAMIC LEAFLET MAP ───────────────── */}
+        {isSectionEnabled("map") && (
+          <section
+            id="map"
+            className="py-14 sm:py-16 border-t"
+            style={{
+              backgroundColor: "var(--theme-background)",
+              borderColor: "var(--theme-border-subtle)",
+            }}
+          >
+            <div className="portfolio-container">
+              <div className="grid grid-cols-1 lg:grid-cols-[0.86fr_1.14fr] gap-9 items-center">
+                <div>
+                  <h2 className="portfolio-section-title">
+                    {mapSection?.content?.title || `Find Us in ${displayCity}`}
+                  </h2>
+                  <p
+                    className="mt-3 text-sm leading-relaxed max-w-sm"
+                    style={{ color: "var(--theme-text-muted)" }}
+                  >
+                    {mapSection?.content?.description ||
+                      `Dine in with us at our ${displayCity} outlet. Great food, warm ambience and easy to reach.`}
+                  </p>
+
+                  {displayAddress && (
+                    <div
+                      className="mt-5 flex items-start gap-3 p-3.5 rounded-lg border"
                       style={{
                         backgroundColor: "var(--theme-surface)",
                         borderColor: "var(--theme-border)",
-                        color: "var(--theme-text)",
                       }}
-                      className="text-xs px-2.5 py-1 rounded-lg border font-medium"
                     >
-                      • {cuisine}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <div className="pt-4 flex flex-wrap gap-3">
-                {isSectionEnabled("menu") && (
-                  <a
-                    href="#menu"
-                    style={{
-                      backgroundColor: "var(--theme-primary)",
-                      color: "var(--theme-primary-text)",
-                      boxShadow: "0 10px 25px -5px color-mix(in srgb, var(--theme-primary) 35%, transparent)",
-                    }}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all hover:opacity-90 hover:scale-105"
-                  >
-                    <span>{heroButtonText || "Explore Menu"}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </a>
-                )}
-                {contact?.whatsapp && (
-                  <a
-                    href={`https://wa.me/${contact.whatsapp.replace(/[^0-9]/g, "")}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      backgroundColor: "var(--theme-surface)",
-                      borderColor: "var(--theme-border)",
-                      color: "var(--theme-text)",
-                    }}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border text-sm font-semibold transition-colors hover:opacity-90"
-                  >
-                    <MessageCircle className="w-4 h-4" style={{ color: "var(--theme-primary)" }} />
-                    <span>WhatsApp Us</span>
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ───────────────── 2. ABOUT SECTION (Only if enabled) ───────────────── */}
-      {isSectionEnabled("about") && (
-        <section
-          id="about"
-          style={{
-            backgroundColor: "var(--theme-surface-soft)",
-            borderColor: "var(--theme-border)",
-          }}
-          className="py-16 sm:py-20 border-t"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div
-              className={`grid grid-cols-1 ${
-                aboutImage ? "lg:grid-cols-2" : "max-w-3xl"
-              } gap-10 lg:gap-14 items-center`}
-            >
-              <div className="space-y-4">
-                <span
-                  style={{
-                    backgroundColor: "var(--theme-primary-soft)",
-                    color: "var(--theme-primary)",
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>About Us</span>
-                </span>
-                <h3
-                  style={{ color: "var(--theme-text)" }}
-                  className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight"
-                >
-                  {aboutTitle}
-                </h3>
-                {aboutDescription && (
-                  <p
-                    style={{ color: "var(--theme-text-muted)" }}
-                    className="text-sm sm:text-base leading-relaxed whitespace-pre-line"
-                  >
-                    {aboutDescription}
-                  </p>
-                )}
-              </div>
-
-              {aboutImage && (
-                <div className="relative">
-                  <div
-                    style={{
-                      borderColor: "var(--theme-border)",
-                      backgroundColor: "var(--theme-surface)",
-                    }}
-                    className="relative aspect-[4/3] rounded-3xl overflow-hidden border shadow-lg"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={resolveMediaUrl(aboutImage)}
-                      alt={aboutTitle}
-                      className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ───────────────── 3. POPULAR MENU SECTION (Only if enabled) ───────────────── */}
-      {isSectionEnabled("menu") && (
-        <PopularMenuSection
-          menuSection={menuSection}
-          popularCategories={popularCategories}
-          fallbackItems={popularItems}
-        />
-      )}
-
-      {/* ───────────────── 4. SPECIAL OFFERS SECTION (Only if enabled) ───────────────── */}
-      {isSectionEnabled("offers") && (
-        <section
-          id="offers"
-          style={{
-            backgroundColor: "var(--theme-surface-soft)",
-            borderColor: "var(--theme-border)",
-          }}
-          className="py-16 border-t"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="mb-8">
-              <span
-                style={{
-                  backgroundColor: "var(--theme-primary-soft)",
-                  color: "var(--theme-primary)",
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold mb-2"
-              >
-                <Tag className="w-3.5 h-3.5" />
-                <span>Exclusive Deals</span>
-              </span>
-              <h3
-                style={{ color: "var(--theme-text)" }}
-                className="text-2xl font-bold"
-              >
-                {offersSection?.content?.title || "Special Offers & Deals"}
-              </h3>
-              <p
-                style={{ color: "var(--theme-text-muted)" }}
-                className="text-xs sm:text-sm mt-1"
-              >
-                {offersSection?.content?.description || "Check out our latest deals and promotions"}
-              </p>
-            </div>
-
-            {activeOffers && activeOffers.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {activeOffers.map((offer) => (
-                  <div
-                    key={offer._id}
-                    style={{
-                      backgroundColor: "var(--theme-surface)",
-                      borderColor: "var(--theme-border)",
-                    }}
-                    className="p-6 rounded-2xl border shadow-sm flex flex-col justify-between relative overflow-hidden group hover:border-primary transition-colors"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span
-                          style={{
-                            backgroundColor: "var(--theme-primary)",
-                            color: "var(--theme-primary-text)",
-                          }}
-                          className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg"
-                        >
-                          <Percent className="w-3 h-3" />
-                          <span>
-                            {offer.benefit?.type === "percentage"
-                              ? `${offer.benefit.value}% OFF`
-                              : `₹${offer.benefit?.value || 0} FLAT OFF`}
-                          </span>
-                        </span>
-
-                        <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded bg-black/5 dark:bg-white/10" style={{ color: "var(--theme-text-muted)" }}>
-                          {offer.type?.replace("_", " ")}
-                        </span>
-                      </div>
-
-                      <h4
-                        style={{ color: "var(--theme-text)" }}
-                        className="font-bold text-base sm:text-lg"
-                      >
-                        {offer.name}
-                      </h4>
-
-                      {offer.terms && (
-                        <p
-                          style={{ color: "var(--theme-text-muted)" }}
-                          className="text-xs leading-relaxed line-clamp-2"
-                        >
-                          {offer.terms}
-                        </p>
-                      )}
-
-                      {offer.minimumOrderAmount > 0 && (
-                        <p className="text-[11px]" style={{ color: "var(--theme-text-faint)" }}>
-                          Min Order Amount: ₹{offer.minimumOrderAmount}
-                        </p>
-                      )}
-                    </div>
-
-                    <div
-                      className="pt-4 mt-4 border-t flex items-center justify-between"
-                      style={{ borderColor: "var(--theme-border-subtle)" }}
-                    >
-                      <span className="text-xs font-semibold" style={{ color: "var(--theme-primary)" }}>
-                        Dine-in Offer
-                      </span>
-                      <span className="text-[11px]" style={{ color: "var(--theme-text-muted)" }}>
-                        Applied on Table QR
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div
-                style={{
-                  backgroundColor: "var(--theme-surface)",
-                  borderColor: "var(--theme-border)",
-                }}
-                className="p-8 rounded-2xl border text-center space-y-3"
-              >
-                <p style={{ color: "var(--theme-text-muted)" }} className="text-sm">
-                  Special offers and discounts will appear here. Dine in and scan your table QR code to unlock exclusive promotions!
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* ───────────────── 5. GOOGLE REVIEW BANNER (Middle Banner, only if enabled) ───────────────── */}
-      {isSectionEnabled("googleReview") && (
-        <GoogleReviewBanner
-          googleReviewSection={googleReviewSection}
-          fallbackLink={googleReviewLink}
-        />
-      )}
-
-      {/* ───────────────── 6. GALLERY SECTION (Only if enabled) ───────────────── */}
-      {isSectionEnabled("gallery") && gallerySection?.content?.images?.length > 0 && (
-        <section
-          id="gallery"
-          style={{ borderColor: "var(--theme-border)" }}
-          className="py-16 border-t"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="mb-8">
-              <h3
-                style={{ color: "var(--theme-text)" }}
-                className="text-2xl sm:text-3xl font-bold"
-              >
-                {gallerySection.content?.title || gallerySection.title || "Photo Gallery"}
-              </h3>
-              {(gallerySection.content?.description || gallerySection.description) && (
-                <p
-                  style={{ color: "var(--theme-text-muted)" }}
-                  className="mt-2 text-sm sm:text-base max-w-2xl"
-                >
-                  {gallerySection.content?.description || gallerySection.description}
-                </p>
-              )}
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-              {gallerySection.content.images.slice(0, 8).map((img, idx) => (
-                <div
-                  key={idx}
-                  style={{ borderColor: "var(--theme-border)" }}
-                  className="rounded-xl overflow-hidden border aspect-square bg-black/5"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={resolveMediaUrl(img.url)}
-                    alt={img.caption || `Gallery ${idx + 1}`}
-                    className="w-full h-full object-cover transition-transform hover:scale-105 duration-200"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ───────────────── 6. CUSTOMER REVIEWS SECTION (Only if enabled) ───────────────── */}
-      {isSectionEnabled("reviews") && (
-        <PublicReviewsSection
-          reviewsSection={reviewsSection}
-          reviews={reviews}
-          reviewStats={reviewStats}
-        />
-      )}
-
-      {/* ───────────────── 7. MAP & LOCATION SECTION (Only if enabled) ───────────────── */}
-      {isSectionEnabled("map") && (
-        <section
-          id="map"
-          style={{
-            backgroundColor: "var(--theme-surface-soft)",
-            borderColor: "var(--theme-border)",
-          }}
-          className="py-16 border-t"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="mb-6">
-              <h3
-                style={{ color: "var(--theme-text)" }}
-                className="text-2xl font-bold"
-              >
-                {mapSection?.content?.title || "Find Us"}
-              </h3>
-              {mapSection?.content?.description && (
-                <p
-                  style={{ color: "var(--theme-text-muted)" }}
-                  className="text-xs sm:text-sm mt-1"
-                >
-                  {mapSection.content.description}
-                </p>
-              )}
-            </div>
-
-            <PublicMapView
-              latitude={mapSection?.content?.location?.latitude}
-              longitude={mapSection?.content?.location?.longitude}
-              address={[
-                mapSection?.content?.location?.addressLine,
-                mapSection?.content?.location?.city,
-                mapSection?.content?.location?.state,
-                mapSection?.content?.location?.pincode,
-              ].filter(Boolean).join(", ") || displayAddress}
-              restaurantName={name}
-              showDirections={mapSection?.content?.showDirections !== false}
-            />
-          </div>
-        </section>
-      )}
-
-      {/* ───────────────── 7. CONTACT / INQUIRY FORM SECTION (Only if enabled) ───────────────── */}
-      {isSectionEnabled("inquiry") && (
-        <section
-          id="inquiry"
-          style={{ borderColor: "var(--theme-border)" }}
-          className="py-16 border-t"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <InquiryForm
-              subdomain={subdomain}
-              content={inquirySection?.content}
-              restaurantName={name}
-              contactInfo={{
-                phone: contact?.primaryPhone || contact?.phone,
-                alternatePhone: contact?.alternatePhone,
-                supportPhone: contact?.supportPhone,
-                whatsapp: contact?.whatsapp,
-                email: contact?.email,
-                alternateEmail: contact?.alternateEmail,
-                address: displayAddress,
-              }}
-            />
-          </div>
-        </section>
-      )}
-
-      {/* ───────────────── 8. BUSINESS HOURS (Only if enabled) ───────────────── */}
-      {isSectionEnabled("hours") && (
-        <section
-          id="hours"
-          style={{
-            backgroundColor: "var(--theme-surface-soft)",
-            borderColor: "var(--theme-border)",
-          }}
-          className="py-16 border-t"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="text-center max-w-xl mx-auto mb-10">
-              <span
-                style={{
-                  backgroundColor: "var(--theme-primary-soft)",
-                  color: "var(--theme-primary)",
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold mb-2"
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Operating Hours</span>
-              </span>
-              <h3
-                style={{ color: "var(--theme-text)" }}
-                className="text-2xl sm:text-3xl font-extrabold tracking-tight"
-              >
-                {hoursSection?.content?.title || hoursSection?.title || "Opening Hours"}
-              </h3>
-              {(hoursSection?.content?.description || hoursSection?.description) && (
-                <p
-                  style={{ color: "var(--theme-text-muted)" }}
-                  className="mt-2 text-xs sm:text-sm"
-                >
-                  {hoursSection?.content?.description || hoursSection?.description}
-                </p>
-              )}
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
-              {(hoursSection?.content?.businessHours || businessHours || []).map((slot, index) => (
-                <div
-                  key={index}
-                  style={{
-                    backgroundColor: slot.isOpen ? "var(--theme-surface)" : "var(--theme-surface-soft)",
-                    borderColor: slot.isOpen ? "var(--theme-border)" : "var(--theme-border-subtle)",
-                    opacity: slot.isOpen ? 1 : 0.65,
-                  }}
-                  className="p-3.5 rounded-xl border text-center shadow-xs transition-all"
-                >
-                  <div
-                    style={{ color: slot.isOpen ? "var(--theme-text)" : "var(--theme-text-muted)" }}
-                    className="text-xs font-bold"
-                  >
-                    {slot.day?.slice(0, 3)}
-                  </div>
-                  <div className="mt-1">
-                    {slot.isOpen ? (
-                      <span
+                      <MapPin
+                        className="w-5 h-5 shrink-0 mt-0.5"
                         style={{ color: "var(--theme-primary)" }}
-                        className="text-[11px] font-semibold block"
+                      />
+                      <div>
+                        <div
+                          className="text-xs sm:text-sm font-bold"
+                          style={{ color: "var(--theme-text)" }}
+                        >
+                          {name} — {displayCity}
+                        </div>
+                        <div
+                          className="text-xs mt-0.5 leading-snug"
+                          style={{ color: "var(--theme-text-muted)" }}
+                        >
+                          {displayAddress}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-5 flex flex-wrap items-center gap-4">
+                    {mapSection?.content?.showDirections !== false && (
+                      <a
+                        href={directionsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          backgroundColor: "var(--theme-primary)",
+                          color: "var(--theme-primary-text)",
+                        }}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-all hover:opacity-90 hover:-translate-y-0.5"
                       >
-                        {slot.slots?.[0]
-                          ? `${slot.slots[0].open} - ${slot.slots[0].close}`
-                          : "Open"}
-                      </span>
-                    ) : (
-                      <span
-                        style={{ color: "var(--theme-text-faint)" }}
-                        className="text-[11px] font-medium block"
+                        <span>Get Directions</span>
+                        <Navigation className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+
+                    {displayPhone && (
+                      <a
+                        href={`tel:${displayPhone.replace(/[^0-9+]/g, "")}`}
+                        className="inline-flex items-center gap-2.5"
                       >
-                        Closed
-                      </span>
+                        <span
+                          className="w-9 h-9 rounded-lg border grid place-items-center shrink-0"
+                          style={{
+                            backgroundColor: "var(--theme-surface)",
+                            borderColor: "var(--theme-border)",
+                            color: "var(--theme-primary)",
+                          }}
+                        >
+                          <Phone className="w-4 h-4" />
+                        </span>
+                        <span>
+                          <small
+                            className="block text-[11px] leading-tight"
+                            style={{ color: "var(--theme-text-muted)" }}
+                          >
+                            Call Us
+                          </small>
+                          <strong
+                            className="block text-xs sm:text-sm font-bold"
+                            style={{ color: "var(--theme-text)" }}
+                          >
+                            {displayPhone}
+                          </strong>
+                        </span>
+                      </a>
                     )}
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
-      {/* ───────────────── 9. FOOTER ───────────────── */}
+                <div>
+                  <PublicMapView
+                    compact
+                    latitude={mapLat}
+                    longitude={mapLng}
+                    address={displayAddress}
+                    restaurantName={name}
+                    showDirections={mapSection?.content?.showDirections !== false}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ───────────────── 8. CONTACT US / INQUIRY BAND ───────────────── */}
+        {isSectionEnabled("inquiry") && (
+          <section id="inquiry" className="portfolio-band py-14 sm:py-16">
+            <svg
+              className="portfolio-crimson-pattern portfolio-crimson-pattern-tr"
+              viewBox="0 0 500 500"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M110,-60 C270,50 180,230 390,260 C510,275 540,180 560,120"
+                stroke="var(--theme-band-wave)"
+                strokeOpacity="0.45"
+                strokeWidth="70"
+                strokeLinecap="round"
+              />
+            </svg>
+            <svg
+              className="portfolio-crimson-pattern portfolio-crimson-pattern-bl"
+              viewBox="0 0 420 340"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle
+                cx="60"
+                cy="310"
+                r="175"
+                stroke="var(--theme-band-wave)"
+                strokeOpacity="0.42"
+                strokeWidth="58"
+              />
+            </svg>
+
+            <div className="portfolio-container relative z-10">
+              <InquiryForm
+                subdomain={subdomain}
+                content={inquirySection?.content}
+                restaurantName={name}
+                contactInfo={{
+                  phone: contact?.primaryPhone || contact?.phone,
+                  alternatePhone: contact?.alternatePhone,
+                  supportPhone: contact?.supportPhone,
+                  whatsapp: contact?.whatsapp,
+                  email: contact?.email,
+                  alternateEmail: contact?.alternateEmail,
+                  address: displayAddress,
+                }}
+              />
+            </div>
+          </section>
+        )}
+
+        {/* ───────────────── 9. OPENING HOURS BOARD ───────────────── */}
+        {isSectionEnabled("hours") && (
+          <PublicHoursBoard
+            title={hoursSection?.content?.title || hoursSection?.title || "Opening Hours"}
+            description={
+              hoursSection?.content?.description ||
+              hoursSection?.description ||
+              "Check our daily timings and plan your dine-in, takeaway or delivery."
+            }
+            businessHours={hoursSection?.content?.businessHours || businessHours}
+          />
+        )}
+      </main>
+
+      {/* ───────────────── 10. FOOTER ───────────────── */}
       {footerSection && (
         <PublicFooter
           footerSection={footerSection}
           restaurantName={name}
           restaurantTagline={tagline}
           restaurantDescription={shortDescription || fullDescription}
-          logo={logo}
           address={displayAddress}
           city={displayCity}
           contact={contact}
-          businessHours={businessHours}
+          businessHours={hoursSection?.content?.businessHours || businessHours}
           sections={sections}
+          directionsUrl={directionsUrl}
         />
       )}
     </div>

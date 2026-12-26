@@ -2,19 +2,17 @@
 
 import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useMemo } from "react";
-import { Utensils, UtensilsCrossed, Star, Flame, Sparkles } from "lucide-react";
+import { Utensils, Star } from "lucide-react";
 
 export default function PopularMenuSection({
   menuSection,
   popularCategories = [],
   fallbackItems = [],
 }) {
-  // Determine if we have categories with items
   const validCategories = useMemo(() => {
     return (popularCategories || []).filter((cat) => cat && cat.name);
   }, [popularCategories]);
 
-  // Active category selection: default to first category that has items, or the first category
   const [activeCategoryId, setActiveCategoryId] = useState(() => {
     if (validCategories.length > 0) {
       const withItems = validCategories.find((c) => Array.isArray(c.items) && c.items.length > 0);
@@ -23,16 +21,19 @@ export default function PopularMenuSection({
     return null;
   });
 
-  // Current active category
   const activeCategory = useMemo(() => {
     if (!activeCategoryId) return validCategories[0] || null;
-    return validCategories.find(
-      (c) => (c._id && c._id.toString() === activeCategoryId.toString()) ||
-             (c.id && c.id.toString() === activeCategoryId.toString())
-    ) || validCategories[0] || null;
+    return (
+      validCategories.find(
+        (c) =>
+          (c._id && c._id.toString() === activeCategoryId.toString()) ||
+          (c.id && c.id.toString() === activeCategoryId.toString())
+      ) ||
+      validCategories[0] ||
+      null
+    );
   }, [validCategories, activeCategoryId]);
 
-  // Current active items (from active category or fallback to fallbackItems)
   const displayItems = useMemo(() => {
     if (activeCategory && Array.isArray(activeCategory.items) && activeCategory.items.length > 0) {
       return activeCategory.items;
@@ -53,235 +54,235 @@ export default function PopularMenuSection({
     return `${baseUrl}${image.startsWith("/") ? "" : "/"}${image}`;
   };
 
+  const sectionHeading = activeCategory?.name || menuSection?.content?.title || "Popular Menu";
+  const activeCount = displayItems?.length || 0;
+
+  // Respect optional per-section menu colors when explicitly customized beyond defaults
+  const menuColors = menuSection?.content?.colors || {};
+  const accentColor = menuColors.accent && menuColors.accent !== "#2a7c13" ? menuColors.accent : "var(--theme-text)";
+  const accentTextColor = menuColors.accentText || "var(--theme-background)";
+  const priceColor = menuColors.priceText || "var(--theme-text)";
+
   return (
     <section
       id="menu"
-      style={{ borderColor: "var(--theme-border)" }}
-      className="py-16 border-t"
+      className="py-12 sm:py-16"
+      style={{ backgroundColor: "var(--theme-background)" }}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div>
+      <div className="portfolio-container">
+        {/* Header Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="portfolio-section-title">{sectionHeading}</h2>
             <span
+              className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"
               style={{
-                backgroundColor: "var(--theme-primary-soft)",
-                color: "var(--theme-primary)",
+                backgroundColor: "var(--theme-secondary-soft)",
+                color: "var(--theme-text)",
+                border: "1px solid var(--theme-border-subtle)",
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold mb-2"
             >
-              <UtensilsCrossed className="w-3.5 h-3.5" />
-              <span>Chef's Recommendations</span>
+              {activeCount} {activeCount === 1 ? "Item" : "Items"}
             </span>
-            <h3
-              style={{ color: "var(--theme-text)" }}
-              className="text-2xl font-bold"
-            >
-              {menuSection?.content?.title || "Popular Dishes"}
-            </h3>
-            <p
-              style={{ color: "var(--theme-text-muted)" }}
-              className="text-xs sm:text-sm mt-1"
-            >
-              {menuSection?.content?.description || "Our most loved dishes, picked by our guests"}
-            </p>
           </div>
 
-          <div
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border shrink-0"
+          <span
+            className="text-xs font-medium px-3 py-1 rounded-full border"
             style={{
               backgroundColor: "var(--theme-surface)",
-              borderColor: "var(--theme-border)",
+              borderColor: "var(--theme-border-subtle)",
               color: "var(--theme-text-muted)",
             }}
           >
-            <span>Scan table QR to order</span>
-          </div>
+            Scan table QR to order
+          </span>
         </div>
 
-        {/* Category Pills / Tabs (When 2 or more categories exist) */}
-        {validCategories.length > 1 && (
-          <div className="flex items-center gap-2.5 overflow-x-auto pb-4 mb-8 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
-            {validCategories.map((category) => {
-              const catId = category._id || category.id;
-              const isActive =
-                activeCategory &&
-                ((activeCategory._id && activeCategory._id.toString() === catId.toString()) ||
-                 (activeCategory.id && activeCategory.id.toString() === catId.toString()));
-              const itemCount = category.items?.length || 0;
+        <div className="grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-6 items-start">
+          {/* Category Sidebar */}
+          {validCategories.length > 0 && (
+            <aside
+              aria-label="Explore by Category"
+              className="rounded-xl border p-4"
+              style={{
+                backgroundColor: "var(--theme-surface)",
+                borderColor: "var(--theme-border)",
+              }}
+            >
+              <h3
+                className="text-base font-extrabold tracking-tight"
+                style={{ color: "var(--theme-text)" }}
+              >
+                Explore by Category
+              </h3>
+              <p
+                className="text-xs mt-0.5 mb-3.5"
+                style={{ color: "var(--theme-text-muted)" }}
+              >
+                {menuSection?.content?.description || "Discover your favourite dishes."}
+              </p>
 
-              return (
-                <button
-                  key={catId}
-                  type="button"
-                  onClick={() => setActiveCategoryId(catId)}
-                  style={{
-                    backgroundColor: isActive ? "var(--theme-primary)" : "var(--theme-surface)",
-                    color: isActive ? "var(--theme-primary-text)" : "var(--theme-text)",
-                    borderColor: isActive ? "var(--theme-primary)" : "var(--theme-border)",
-                  }}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border transition-all duration-200 shrink-0 shadow-sm active:scale-95 ${
-                    isActive ? "shadow-md ring-2 ring-[var(--theme-primary)]/30" : "hover:border-[var(--theme-primary)]"
-                  }`}
-                >
-                  <span>{category.name}</span>
-                  <span
-                    style={{
-                      backgroundColor: isActive ? "rgba(255,255,255,0.22)" : "var(--theme-surface-soft)",
-                      color: isActive ? "inherit" : "var(--theme-text-muted)",
-                    }}
-                    className="text-[11px] px-2 py-0.5 rounded-full font-bold"
-                  >
-                    {itemCount}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+                {validCategories.map((category) => {
+                  const catId = category._id || category.id;
+                  const isActive =
+                    activeCategory &&
+                    ((activeCategory._id && activeCategory._id.toString() === catId.toString()) ||
+                      (activeCategory.id && activeCategory.id.toString() === catId.toString()));
+                  const itemCount = category.items?.length || 0;
 
-        {/* Active Category Description (if provided) */}
-        {activeCategory?.description && validCategories.length > 1 && (
-          <p
-            style={{ color: "var(--theme-text-muted)" }}
-            className="text-xs sm:text-sm mb-6 -mt-2"
-          >
-            {activeCategory.description}
-          </p>
-        )}
-
-        {/* Dishes Grid */}
-        {displayItems && displayItems.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {displayItems.map((item) => {
-              const imageUrl = getItemImageUrl(item.image);
-
-              return (
-                <div
-                  key={item._id || item.id}
-                  style={{
-                    backgroundColor: "var(--theme-surface)",
-                    borderColor: "var(--theme-border)",
-                  }}
-                  className="rounded-2xl border overflow-hidden shadow-sm flex flex-col justify-between transition-all hover:shadow-md hover:-translate-y-1 duration-200"
-                >
-                  <div>
-                    <div className="relative aspect-[4/3] w-full bg-black/5 overflow-hidden">
-                      {imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={imageUrl}
-                          alt={item.name}
-                          className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-slate-300">
-                          <Utensils className="w-10 h-10 opacity-30" />
-                        </div>
-                      )}
-
-                      {/* Food Type Indicator (Veg / Egg / Non-veg) */}
-                      {item.foodType && (
-                        <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm p-1 rounded-md shadow-sm">
-                          <div
-                            className={`w-3 h-3 rounded-full ${
-                              item.foodType === "veg"
-                                ? "bg-green-600"
-                                : item.foodType === "egg"
-                                ? "bg-amber-500"
-                                : "bg-red-600"
-                            }`}
-                          />
-                        </div>
-                      )}
-
-                      {/* Popular / Bestseller Badge */}
-                      {(item.isBestseller || item.isPopular) && (
-                        <span
-                          style={{
-                            backgroundColor: "var(--theme-primary)",
-                            color: "var(--theme-primary-text)",
-                          }}
-                          className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1"
-                        >
-                          <Star className="w-2.5 h-2.5 fill-current" />
-                          <span>{item.isBestseller ? "Bestseller" : "Popular"}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="p-4">
-                      <h4
-                        style={{ color: "var(--theme-text)" }}
-                        className="font-bold text-sm sm:text-base line-clamp-1"
-                      >
-                        {item.name}
-                      </h4>
-                      {item.description && (
-                        <p
-                          style={{ color: "var(--theme-text-muted)" }}
-                          className="text-xs mt-1 line-clamp-2 leading-relaxed"
-                        >
-                          {item.description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="p-4 pt-0">
-                    <div
-                      className="pt-3 border-t flex items-center justify-between"
-                      style={{ borderColor: "var(--theme-border-subtle)" }}
+                  return (
+                    <button
+                      key={catId}
+                      type="button"
+                      onClick={() => setActiveCategoryId(catId)}
+                      style={{
+                        backgroundColor: isActive ? accentColor : "var(--theme-background)",
+                        borderColor: isActive ? accentColor : "var(--theme-border)",
+                        color: isActive ? accentTextColor : "var(--theme-text)",
+                      }}
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer hover:opacity-90"
                     >
-                      <div className="flex items-baseline gap-1.5">
-                        <span
-                          style={{ color: "var(--theme-primary)" }}
-                          className="text-base sm:text-lg font-bold"
-                        >
-                          ₹{item.price}
-                        </span>
-                        {item.mrp && item.mrp > item.price && (
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Utensils className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                        <span className="truncate">{category.name}</span>
+                      </span>
+                      <span className="text-[11px] font-bold opacity-85 shrink-0">{itemCount}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+          )}
+
+          {/* Menu Items Grid */}
+          <div className={validCategories.length === 0 ? "lg:col-span-2" : ""}>
+            {activeCategory?.description && (
+              <p
+                className="text-xs sm:text-sm mb-4"
+                style={{ color: "var(--theme-text-muted)" }}
+              >
+                {activeCategory.description}
+              </p>
+            )}
+
+            {displayItems && displayItems.length > 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5">
+                {displayItems.map((item) => {
+                  const imageUrl = getItemImageUrl(item.image);
+
+                  return (
+                    <article
+                      key={item._id || item.id}
+                      style={{
+                        backgroundColor: "var(--theme-surface)",
+                        borderColor: "var(--theme-border)",
+                      }}
+                      className="flex flex-col sm:flex-row sm:items-center gap-2.5 p-2 sm:pr-3 rounded-xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                    >
+                      <div className="relative w-full sm:w-20 h-24 sm:h-16 rounded-lg overflow-hidden shrink-0 bg-black/5">
+                        {imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={imageUrl}
+                            alt={item.name}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center opacity-30">
+                            <Utensils className="w-6 h-6" />
+                          </div>
+                        )}
+
+                        {item.foodType && (
                           <span
-                            className="text-xs line-through"
-                            style={{ color: "var(--theme-text-faint)" }}
+                            title={item.foodType}
+                            className="absolute top-1.5 left-1.5 w-3.5 h-3.5 rounded bg-white/95 flex items-center justify-center shadow-xs"
                           >
-                            ₹{item.mrp}
+                            <span
+                              className={`w-2 h-2 rounded-full ${
+                                item.foodType === "veg"
+                                  ? "bg-green-600"
+                                  : item.foodType === "egg"
+                                  ? "bg-amber-500"
+                                  : "bg-red-600"
+                              }`}
+                            />
                           </span>
                         )}
                       </div>
 
-                      <span
-                        style={{ color: "var(--theme-text-faint)" }}
-                        className="text-[11px] font-medium"
-                      >
-                        Available
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-1">
+                          <h4
+                            className="text-xs sm:text-[13px] font-bold leading-snug line-clamp-1"
+                            style={{ color: "var(--theme-text)" }}
+                            title={item.name}
+                          >
+                            {item.name}
+                          </h4>
+                          {(item.isBestseller || item.isPopular) && (
+                            <Star
+                              className="w-3 h-3 shrink-0 mt-0.5 fill-amber-400 text-amber-500"
+                              aria-label="Popular"
+                            />
+                          )}
+                        </div>
+
+                        {item.description && (
+                          <p
+                            className="text-[11px] line-clamp-1 mt-0.5"
+                            style={{ color: "var(--theme-text-muted)" }}
+                          >
+                            {item.description}
+                          </p>
+                        )}
+
+                        <div className="mt-1 flex items-baseline gap-1.5">
+                          <span
+                            className="text-lg sm:text-xl font-extrabold leading-none tracking-tight"
+                            style={{ color: priceColor }}
+                          >
+                            ₹{item.price}
+                          </span>
+                          {item.mrp && item.mrp > item.price && (
+                            <span
+                              className="text-[11px] line-through"
+                              style={{ color: "var(--theme-text-faint)" }}
+                            >
+                              ₹{item.mrp}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                style={{
+                  backgroundColor: "var(--theme-surface)",
+                  borderColor: "var(--theme-border)",
+                }}
+                className="p-10 rounded-xl border text-center space-y-2.5"
+              >
+                <Utensils className="w-7 h-7 mx-auto opacity-45" />
+                <p style={{ color: "var(--theme-text)" }} className="text-sm font-semibold">
+                  {activeCategory
+                    ? `No dishes found under "${activeCategory.name}"`
+                    : "No popular dishes listed"}
+                </p>
+                <p style={{ color: "var(--theme-text-muted)" }} className="text-xs max-w-sm mx-auto">
+                  Explore our full menu by scanning the QR code at your table.
+                </p>
+              </div>
+            )}
           </div>
-        ) : (
-          <div
-            style={{
-              backgroundColor: "var(--theme-surface)",
-              borderColor: "var(--theme-border)",
-            }}
-            className="p-10 rounded-2xl border text-center space-y-3"
-          >
-            <Utensils className="w-8 h-8 mx-auto text-slate-300 opacity-60" />
-            <p style={{ color: "var(--theme-text)" }} className="text-sm font-semibold">
-              {activeCategory ? `No dishes found under "${activeCategory.name}"` : "No popular dishes listed"}
-            </p>
-            <p style={{ color: "var(--theme-text-muted)" }} className="text-xs max-w-sm mx-auto">
-              Explore our full menu, dishes and drinks by scanning the QR code at your table.
-            </p>
-          </div>
-        )}
+        </div>
       </div>
     </section>
   );

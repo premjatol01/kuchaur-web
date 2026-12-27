@@ -60,7 +60,7 @@ export default function PopularMenuSection({
     return activeCategory?.items || [];
   }, [activeCategory, validCategories, fallbackItems]);
 
-  const getItemImageUrl = (image) => {
+  const resolveImageUrl = (image) => {
     if (!image || typeof image !== "string") return null;
     if (
       image.startsWith("http://") ||
@@ -85,7 +85,7 @@ export default function PopularMenuSection({
       className="py-16 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        {/* Top Active Category Title + Count Badge */}
+        {/* Top Active Category Title + Count Pill */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-3 flex-wrap">
             <h3
@@ -94,7 +94,7 @@ export default function PopularMenuSection({
             >
               {activeHeading}
             </h3>
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#E6EFF8] text-[#2A5380] border border-[#CFE0F0]">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#E6EFF8] text-[#2A5380]">
               {activeCount} {activeCount === 1 ? "Item" : "Items"}
             </span>
           </div>
@@ -108,10 +108,10 @@ export default function PopularMenuSection({
 
         {/* 2-Column Split: Explore by Category Sidebar + Dish Cards Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-          {/* Left Sidebar: Explore by Category */}
+          {/* Left Sidebar: Explore by Category (Clean borderless card with category images) */}
           {validCategories.length > 0 && (
-            <div className="lg:col-span-4 bg-white rounded-2xl border border-[#E8D6C3] p-5 shadow-xs">
-              <div className="mb-4 pb-3 border-b border-[#F2E6D8]">
+            <div className="lg:col-span-4 bg-white rounded-2xl p-5 shadow-[0_6px_28px_rgba(43,27,23,0.06)]">
+              <div className="mb-4 pb-3 border-b border-[#F4E9DC]">
                 <h4 className="text-base font-bold text-[#2B1B17]">
                   Explore by Category
                 </h4>
@@ -130,31 +130,45 @@ export default function PopularMenuSection({
                       (activeCategory.id &&
                         activeCategory.id.toString() === catId.toString()));
                   const itemCount = category.items?.length || 0;
+                  const catImageUrl = resolveImageUrl(category.image || category.imageUrl);
 
                   return (
                     <button
                       key={catId}
                       type="button"
                       onClick={() => setActiveCategoryId(catId)}
-                      className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`group w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-300 cursor-pointer ${
                         isActive
-                          ? "bg-[#FDF5EA] border-[#2B1B17] text-[#2B1B17] font-bold shadow-xs"
-                          : "bg-[#FFFDF9] border-[#E8D6C3] text-[#4E3A32] hover:border-[#8B1D1D]/50 hover:bg-[#FDF5EA]/60 font-medium"
+                          ? "bg-[#FDF5EA] text-[#2B1B17] font-bold shadow-xs ring-2 ring-[#8B1D1D]/70 translate-x-0.5"
+                          : "bg-[#FFFDF9] text-[#4E3A32] hover:bg-[#FDF5EA]/70 hover:translate-x-1 font-medium"
                       }`}
                     >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <UtensilsCrossed
-                          className={`w-4 h-4 shrink-0 ${
-                            isActive ? "text-[#8B1D1D]" : "text-[#8C6D62]"
-                          }`}
-                        />
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span className="w-8 h-8 rounded-lg overflow-hidden bg-[#F6E8D8] flex items-center justify-center shrink-0">
+                          {catImageUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={catImageUrl}
+                              alt={category.name}
+                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                            />
+                          ) : (
+                            <UtensilsCrossed
+                              className={`w-4 h-4 ${
+                                isActive ? "text-[#8B1D1D]" : "text-[#8C6D62]"
+                              }`}
+                            />
+                          )}
+                        </span>
                         <span className="text-xs sm:text-sm truncate">
                           {category.name}
                         </span>
                       </span>
                       <span
-                        className={`text-xs font-bold shrink-0 ${
-                          isActive ? "text-[#2B1B17]" : "text-[#6E554B]"
+                        className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 transition-colors ${
+                          isActive
+                            ? "bg-[#8B1D1D] text-white"
+                            : "bg-[#F6E8D8]/70 text-[#6E554B]"
                         }`}
                       >
                         {itemCount}
@@ -166,30 +180,33 @@ export default function PopularMenuSection({
             </div>
           )}
 
-          {/* Right Dish Cards Grid */}
+          {/* Right Dish Cards Grid (Borderless smooth animated cards) */}
           <div
             className={
               validCategories.length > 0 ? "lg:col-span-8" : "lg:col-span-12"
             }
           >
             {displayItems && displayItems.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div
+                key={activeCategoryId || "all"}
+                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"
+              >
                 {displayItems.map((item) => {
-                  const imageUrl = getItemImageUrl(item.image);
+                  const imageUrl = resolveImageUrl(item.image);
 
                   return (
                     <div
                       key={item._id || item.id}
-                      className="bg-white rounded-xl border border-[#E8D6C3] p-2.5 flex items-center gap-3.5 shadow-xs hover:shadow-md hover:border-[#8B1D1D]/40 transition-all"
+                      className="group bg-white rounded-2xl p-3 flex items-center gap-3.5 shadow-[0_4px_20px_rgba(43,27,23,0.06)] hover:shadow-[0_12px_28px_rgba(139,29,29,0.14)] hover:-translate-y-1 transition-all duration-300"
                     >
-                      {/* Square Thumbnail */}
-                      <div className="relative w-18 h-16 rounded-lg overflow-hidden bg-[#FDF5EA] border border-[#F0E2D2] shrink-0 flex items-center justify-center">
+                      {/* Square Rounded Thumbnail */}
+                      <div className="relative w-18 h-16 rounded-xl overflow-hidden bg-[#FDF5EA] shrink-0 flex items-center justify-center">
                         {imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={imageUrl}
                             alt={item.name}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                             onError={(e) => {
                               e.currentTarget.style.display = "none";
                             }}
@@ -215,7 +232,7 @@ export default function PopularMenuSection({
 
                       {/* Name & Price */}
                       <div className="min-w-0 flex-1 py-0.5">
-                        <h4 className="text-xs sm:text-sm font-semibold text-[#2B1B17] truncate">
+                        <h4 className="text-xs sm:text-sm font-semibold text-[#2B1B17] truncate group-hover:text-[#8B1D1D] transition-colors">
                           {item.name}
                         </h4>
                         <div className="flex items-baseline gap-1.5 mt-1">
@@ -234,7 +251,7 @@ export default function PopularMenuSection({
                 })}
               </div>
             ) : (
-              <div className="bg-white p-10 rounded-2xl border border-[#E8D6C3] text-center space-y-2.5">
+              <div className="bg-white p-10 rounded-2xl shadow-[0_6px_24px_rgba(43,27,23,0.06)] text-center space-y-2.5">
                 <Utensils className="w-8 h-8 mx-auto text-[#8B1D1D]/40" />
                 <p className="text-sm font-bold text-[#2B1B17]">
                   {activeCategory

@@ -160,8 +160,43 @@ export default function PublicFooter({
   );
 
   return (
-    <footer className="bg-[#240606] text-[#FFFDF9] border-t border-white/10 mt-auto">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-8">
+    <footer className="relative overflow-hidden bg-[#240606] text-[#FFFDF9] border-t border-white/10 mt-auto">
+      {/* Static Bottom-Left Corner Decorative Silhouette */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 320 140"
+        fill="none"
+        className="pointer-events-none absolute bottom-0 left-0 w-56 sm:w-72 opacity-20 text-[#E5A978]"
+      >
+        {/* Awning & Cafe Front Silhouette */}
+        <path
+          d="M12 140 V74 L30 56 H148 L166 74 V140"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M24 74 C24 85 40 85 40 74 C40 85 56 85 56 74 C56 85 72 85 72 74 C72 85 88 85 88 74 C88 85 104 85 104 74 C104 85 120 85 120 74 C120 85 136 85 136 74 C136 85 152 85 152 74"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <rect x="40" y="92" width="44" height="30" rx="3" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="102" y="92" width="32" height="48" rx="2" stroke="currentColor" strokeWidth="1.4" />
+        {/* Botanical / Lamp Accent */}
+        <path d="M198 140 V88" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="198" cy="82" r="7" stroke="currentColor" strokeWidth="1.4" />
+        <path
+          d="M236 140 C236 112 254 98 274 96 C264 114 256 128 236 140 Z"
+          stroke="currentColor"
+          strokeWidth="1.3"
+        />
+        <path
+          d="M228 140 C222 120 210 108 194 106 C204 120 214 132 228 140 Z"
+          stroke="currentColor"
+          strokeWidth="1.3"
+        />
+      </svg>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-8 relative z-10">
         {/* Top 3 Columns */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-start">
           {/* Column 1: Brand & Description */}

@@ -6,7 +6,7 @@ import PublicFooter from "./components/PublicFooter";
 import PopularMenuSection from "./components/PopularMenuSection";
 import PublicReviewsSection from "./components/PublicReviewsSection";
 import GalleryCarousel from "./components/GalleryCarousel";
-import BackToMenuButton from "./components/BackToMenuButton";
+import PortfolioHeader from "./components/PortfolioHeader";
 import MaintenanceScreen from "@/components/MaintenanceScreen";
 import {
   Utensils,
@@ -219,6 +219,12 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
     shortDescription ||
     "";
   const aboutImage = aboutSection?.content?.imageUrl || aboutSection?.content?.image;
+  const aboutShowButton = Boolean(
+    aboutSection?.content?.showButton && aboutSection?.content?.buttonUrl
+  );
+  const aboutButtonText = aboutSection?.content?.buttonText || "Explore Our Menu";
+  const aboutButtonUrl = aboutSection?.content?.buttonUrl || "";
+  const aboutButtonIsExternal = /^https?:\/\//i.test(aboutButtonUrl);
 
   const formatFullAddress = (detAddr, addr, mapLoc, isPreviewMode = false) => {
     const loc = mapLoc || {};
@@ -306,6 +312,18 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
     displayCity ? displayCity.toUpperCase() : null,
   ].filter(Boolean);
 
+  const navLinks = [
+    isSectionEnabled("menu") ? { href: "#menu", label: "Menu" } : null,
+    isSectionEnabled("offers") ? { href: "#offers", label: "Offers" } : null,
+    isSectionEnabled("about") ? { href: "#about", label: "About" } : null,
+    isSectionEnabled("gallery") && gallerySection?.content?.images?.length > 0
+      ? { href: "#gallery", label: "Gallery" }
+      : null,
+    showReviews ? { href: "#reviews", label: "Reviews" } : null,
+    isSectionEnabled("map") ? { href: "#map", label: "Location" } : null,
+    isSectionEnabled("inquiry") ? { href: "#inquiry", label: "Contact" } : null,
+  ].filter(Boolean);
+
   return (
     <div className="min-h-screen bg-[#FDF5EA] text-[#2B1B17] font-sans antialiased flex flex-col">
       {/* Preview Mode Banner */}
@@ -316,94 +334,21 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
         </div>
       )}
 
-      {/* ───────────────── TOP NAV ───────────────── */}
-      <header className="sticky top-0 z-40 bg-[#1D0505]/95 backdrop-blur-md border-b border-white/10 text-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <a href="#hero" className="flex items-center gap-3 min-w-0">
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={resolveMediaUrl(logo)}
-                alt={name}
-                className="w-9 h-9 rounded-full object-cover border border-white/25 shrink-0"
-              />
-            ) : (
-              <div className="w-9 h-9 rounded-full bg-[#9E1F1F] border border-white/20 flex items-center justify-center text-white font-bold text-xs shrink-0">
-                <Utensils className="w-4 h-4" />
-              </div>
-            )}
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold leading-tight text-white truncate">
-                {name}
-              </h1>
-              {subCaptionParts.length > 0 && (
-                <p className="text-[10px] tracking-widest uppercase text-white/65 truncate">
-                  {subCaptionParts.join(" • ")}
-                </p>
-              )}
-            </div>
-          </a>
+      {/* ───────────────── TRANSPARENT OVERLAY HEADER ───────────────── */}
+      <PortfolioHeader
+        subdomain={subdomain}
+        name={name}
+        logoSrc={logo ? resolveMediaUrl(logo) : ""}
+        subCaption={subCaptionParts.join(" • ")}
+        navLinks={navLinks}
+        whatsappUrl={whatsappUrl || ""}
+      />
 
-          <nav className="hidden md:flex items-center gap-6 text-[11px] font-semibold tracking-wider uppercase text-white/80">
-            {isSectionEnabled("menu") && (
-              <a href="#menu" className="hover:text-white transition-colors">
-                Menu
-              </a>
-            )}
-            {isSectionEnabled("offers") && (
-              <a href="#offers" className="hover:text-white transition-colors">
-                Offers
-              </a>
-            )}
-            {isSectionEnabled("about") && (
-              <a href="#about" className="hover:text-white transition-colors">
-                About
-              </a>
-            )}
-            {isSectionEnabled("gallery") && gallerySection?.content?.images?.length > 0 && (
-              <a href="#gallery" className="hover:text-white transition-colors">
-                Gallery
-              </a>
-            )}
-            {showReviews && (
-              <a href="#reviews" className="hover:text-white transition-colors">
-                Reviews
-              </a>
-            )}
-            {isSectionEnabled("map") && (
-              <a href="#map" className="hover:text-white transition-colors">
-                Location
-              </a>
-            )}
-            {isSectionEnabled("inquiry") && (
-              <a href="#inquiry" className="hover:text-white transition-colors">
-                Contact
-              </a>
-            )}
-          </nav>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <BackToMenuButton subdomain={subdomain} />
-            {whatsappUrl && (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs transition-colors shadow-xs"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-                <span>WhatsApp</span>
-              </a>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* ───────────────── 1. HERO SECTION ───────────────── */}
+      {/* ───────────────── 1. FULL-VIEWPORT HERO SECTION ───────────────── */}
       {isSectionEnabled("hero") && (
         <section
           id="hero"
-          className="relative overflow-hidden bg-[#1D0505] text-white py-20 sm:py-28 lg:py-32"
+          className="relative overflow-hidden bg-[#1D0505] text-white min-h-[100svh] flex items-center pt-20 pb-16"
         >
           {heroCover && (
             <div className="absolute inset-0 z-0">
@@ -411,7 +356,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
               <img
                 src={resolveMediaUrl(heroCover)}
                 alt={name}
-                className="w-full h-full object-cover opacity-55"
+                className="w-full h-full object-cover opacity-60 scale-[1.01]"
               />
             </div>
           )}
@@ -419,15 +364,15 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
             className="absolute inset-0 z-0"
             style={{
               background:
-                "linear-gradient(90deg, rgba(22, 4, 4, 0.92) 0%, rgba(29, 5, 5, 0.75) 52%, rgba(29, 5, 5, 0.35) 100%)",
+                "linear-gradient(90deg, rgba(22, 4, 4, 0.90) 0%, rgba(29, 5, 5, 0.70) 52%, rgba(29, 5, 5, 0.30) 100%)",
             }}
           />
 
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10 flex items-center justify-between gap-8">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full relative z-10 flex items-center justify-between gap-8">
             <div className="max-w-xl space-y-5">
               <h2
                 style={SERIF_FONT}
-                className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] text-white"
+                className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-white"
               >
                 {heroHeading}
               </h2>
@@ -440,7 +385,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                 {isSectionEnabled("menu") && (
                   <a
                     href="#menu"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs sm:text-sm transition-all shadow-lg"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs sm:text-sm transition-all duration-300 shadow-lg hover:-translate-y-0.5"
                   >
                     <span>{heroButtonText || "View Menu"}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -451,7 +396,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                     href={whatsappUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-white/40 bg-black/25 hover:bg-white/10 text-white text-xs sm:text-sm font-semibold transition-colors"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-white/40 bg-black/25 hover:bg-white/10 text-white text-xs sm:text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5"
                   >
                     <span>WhatsApp Us</span>
                     <MessageCircle className="w-4 h-4" />
@@ -461,11 +406,11 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
             </div>
 
             {establishmentYear && (
-              <div className="hidden lg:flex w-28 h-28 rounded-full border border-white/25 bg-black/25 backdrop-blur-xs flex-col items-center justify-center text-center p-3 shrink-0">
+              <div className="hidden lg:flex w-32 h-32 rounded-full border border-white/25 bg-black/25 backdrop-blur-xs flex-col items-center justify-center text-center p-3 shrink-0">
                 <span className="text-[9px] uppercase tracking-widest text-white/75">
                   Established
                 </span>
-                <span className="text-lg font-bold text-white mt-0.5">{establishmentYear}</span>
+                <span className="text-xl font-bold text-white mt-0.5">{establishmentYear}</span>
                 <span className="text-[9px] uppercase tracking-widest text-white/75 truncate max-w-full">
                   {displayCity}
                 </span>
@@ -475,9 +420,9 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
         </section>
       )}
 
-      {/* ───────────────── 2. ABOUT SECTION (No Feature Chips) ───────────────── */}
+      {/* ───────────────── 2. ABOUT SECTION (Horizontal Image, No Border, Dynamic Button, No Feature Chips) ───────────────── */}
       {isSectionEnabled("about") && (
-        <section id="about" className="py-16 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]">
+        <section id="about" className="py-16 sm:py-24 bg-[#FDF5EA] text-[#2B1B17]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div
               className={`grid grid-cols-1 ${
@@ -485,22 +430,22 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
               } gap-10 lg:gap-14 items-center`}
             >
               {aboutImage && (
-                <div className="lg:col-span-5 relative flex justify-center">
-                  <div className="relative w-full max-w-sm">
-                    <div className="absolute -inset-3 rounded-[2rem] bg-[#F3DCC4] -rotate-3" />
-                    <div className="relative aspect-square rounded-[1.75rem] overflow-hidden border-4 border-white shadow-xl bg-white">
+                <div className="lg:col-span-6 relative flex justify-center">
+                  <div className="group relative w-full">
+                    <div className="absolute -inset-3 rounded-3xl bg-[#F3DCC4] -rotate-2 transition-transform duration-500 ease-out group-hover:-rotate-1" />
+                    <div className="relative aspect-[16/10] w-full rounded-3xl overflow-hidden shadow-[0_18px_40px_rgba(43,27,23,0.16)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={resolveMediaUrl(aboutImage)}
                         alt={aboutTitle}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
                     </div>
                   </div>
                 </div>
               )}
 
-              <div className={aboutImage ? "lg:col-span-7 space-y-4" : "space-y-4"}>
+              <div className={aboutImage ? "lg:col-span-6 space-y-5" : "space-y-5"}>
                 <h3
                   style={SERIF_FONT}
                   className="text-3xl sm:text-4xl font-bold tracking-tight text-[#2B1B17]"
@@ -512,13 +457,27 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                     {aboutDescription}
                   </p>
                 )}
+
+                {aboutShowButton && (
+                  <div className="pt-1">
+                    <a
+                      href={aboutButtonUrl}
+                      target={aboutButtonIsExternal ? "_blank" : undefined}
+                      rel={aboutButtonIsExternal ? "noopener noreferrer" : undefined}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white text-xs sm:text-sm font-semibold shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
+                    >
+                      <span>{aboutButtonText}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* ───────────────── 3. SPECIAL OFFERS SECTION ───────────────── */}
+      {/* ───────────────── 3. SPECIAL OFFERS SECTION (With Offer Image & Smooth Animations) ───────────────── */}
       {isSectionEnabled("offers") && (
         <section
           id="offers"
@@ -567,38 +526,52 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                     ? `${offer.benefit?.value || 0}% off`
                     : `₹${offer.benefit?.value || 0} off`;
                   const badgeLabel = (offer.type || "Dine-in Deal").replace(/_/g, " ");
+                  const offerImageUrl = offer.image ? resolveMediaUrl(offer.image) : "";
 
                   return (
                     <div
                       key={offer._id}
-                      className="bg-white text-[#2B1B17] rounded-2xl p-5 shadow-lg flex flex-col justify-between gap-4 relative overflow-hidden"
+                      className="group bg-white text-[#2B1B17] rounded-2xl p-5 shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-4 relative overflow-hidden"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#FBE9E7] text-[#8B1D1D]">
                           {badgeLabel}
                         </span>
-                        <Star className="w-4 h-4 text-[#C6A89A]" />
+                        <Star className="w-4 h-4 text-[#C6A89A] group-hover:text-amber-500 transition-colors" />
                       </div>
 
-                      <div className="space-y-1.5">
-                        <p className="text-2xl sm:text-3xl font-extrabold text-[#2B1B17] tracking-tight">
-                          {benefitLabel}
-                        </p>
-                        <p className="text-xs sm:text-sm font-semibold text-[#3E2A23]">
-                          {offer.name}
-                        </p>
-                        {offer.terms ? (
-                          <p className="text-xs text-[#6E554B] line-clamp-2 leading-relaxed">
-                            {offer.terms}
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          <p className="text-2xl sm:text-3xl font-extrabold text-[#2B1B17] tracking-tight">
+                            {benefitLabel}
                           </p>
-                        ) : offer.minimumOrderAmount > 0 ? (
-                          <p className="text-xs text-[#6E554B]">
-                            Valid on orders above ₹{offer.minimumOrderAmount}
+                          <p className="text-xs sm:text-sm font-semibold text-[#3E2A23] line-clamp-1">
+                            {offer.name}
                           </p>
-                        ) : null}
+                          {offer.terms ? (
+                            <p className="text-xs text-[#6E554B] line-clamp-2 leading-relaxed">
+                              {offer.terms}
+                            </p>
+                          ) : offer.minimumOrderAmount > 0 ? (
+                            <p className="text-xs text-[#6E554B]">
+                              Valid on orders above ₹{offer.minimumOrderAmount}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        {offerImageUrl && (
+                          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-[#FDF5EA] shrink-0 shadow-sm">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={offerImageUrl}
+                              alt={offer.name}
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                            />
+                          </div>
+                        )}
                       </div>
 
-                      <div className="pt-2 border-t border-[#F2E6D8] flex items-center justify-between gap-2">
+                      <div className="pt-2.5 border-t border-[#F2E6D8] flex items-center justify-between gap-2">
                         {offer.code ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#6E554B]">
                             <span>Use Code:</span>
@@ -711,7 +684,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                       href={directionsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white text-xs sm:text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 shadow-sm"
                     >
                       <span>Get Directions</span>
                       <Navigation className="w-3.5 h-3.5" />
@@ -753,10 +726,42 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
         </section>
       )}
 
-      {/* ───────────────── 8. CONTACT / INQUIRY SECTION ───────────────── */}
+      {/* ───────────────── 8. CONTACT / INQUIRY SECTION (With Static Bottom-Left Illustration) ───────────────── */}
       {isSectionEnabled("inquiry") && (
-        <section id="inquiry" className="py-16 sm:py-20 bg-[#8B1D1D]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <section id="inquiry" className="relative overflow-hidden py-16 sm:py-20 bg-[#8B1D1D]">
+          {/* Static Bottom-Left Corner Decorative Botanical / Cafe Line Art */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 280 220"
+            fill="none"
+            className="pointer-events-none absolute bottom-0 left-0 w-52 sm:w-64 opacity-20 text-[#FFD9C2]"
+          >
+            <path
+              d="M18 220 C22 155 48 118 96 92 C74 134 52 178 24 220 Z"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            />
+            <path
+              d="M66 220 C76 172 104 146 144 136 C126 168 100 194 66 220 Z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M112 220 C126 188 152 174 184 172 C164 196 140 212 112 220 Z"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            />
+            <circle cx="48" cy="84" r="18" stroke="currentColor" strokeWidth="1.4" />
+            <circle cx="48" cy="84" r="9" stroke="currentColor" strokeWidth="1.2" />
+            <path
+              d="M0 170 Q70 120 155 170 T260 210"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeDasharray="4 4"
+            />
+          </svg>
+
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
             <InquiryForm
               subdomain={subdomain}
               content={inquirySection?.content}
@@ -775,28 +780,77 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
         </section>
       )}
 
-      {/* ───────────────── 9. OPENING HOURS ───────────────── */}
+      {/* ───────────────── 9. OPENING HOURS (Exact PDF Layout + Bottom-Left Storefront Art) ───────────────── */}
       {isSectionEnabled("hours") && (
-        <section id="hours" className="py-16 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <section
+          id="hours"
+          className="relative overflow-hidden py-16 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]"
+        >
+          {/* Static Bottom-Left Corner Cafe Storefront Illustration */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 300 180"
+            fill="none"
+            className="pointer-events-none hidden lg:block absolute bottom-0 left-6 w-64 opacity-85"
+          >
+            {/* Storefront Roof & Awning */}
+            <path d="M24 72 L52 38 H220 L248 72 Z" fill="#F2D2B6" stroke="#C78A5B" strokeWidth="1.5" />
+            <path
+              d="M28 72 C28 86 48 86 48 72 C48 86 68 86 68 72 C68 86 88 86 88 72 C88 86 108 86 108 72 C108 86 128 86 128 72 C128 86 148 86 148 72 C148 86 168 86 168 72 C168 86 188 86 188 72 C188 86 208 86 208 72 C208 86 228 86 228 72 C228 86 246 86 246 72"
+              fill="#E5A978"
+              stroke="#B57547"
+              strokeWidth="1.4"
+            />
+            {/* Building Body */}
+            <rect x="42" y="84" width="188" height="92" fill="#FFF7EC" stroke="#C78A5B" strokeWidth="1.5" />
+            {/* Window & Door */}
+            <rect x="58" y="102" width="70" height="44" rx="4" fill="#FBE8D3" stroke="#B57547" strokeWidth="1.4" />
+            <line x1="93" y1="102" x2="93" y2="146" stroke="#B57547" strokeWidth="1.2" />
+            <rect x="148" y="100" width="46" height="76" rx="3" fill="#E9BE96" stroke="#B57547" strokeWidth="1.4" />
+            <circle cx="186" cy="138" r="2.5" fill="#8B1D1D" />
+            {/* Outdoor Bistro Table & Chairs */}
+            <line x1="258" y1="140" x2="258" y2="176" stroke="#B57547" strokeWidth="1.6" />
+            <ellipse cx="258" cy="140" rx="18" ry="4" fill="#E5A978" stroke="#B57547" strokeWidth="1.4" />
+            <path d="M234 150 H244 V176 M244 162 H234 V176" stroke="#B57547" strokeWidth="1.4" />
+            <path d="M282 150 H272 V176 M272 162 H282 V176" stroke="#B57547" strokeWidth="1.4" />
+            {/* Ground Line */}
+            <line x1="12" y1="176" x2="292" y2="176" stroke="#C78A5B" strokeWidth="1.6" />
+          </svg>
+
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
               {/* Left Heading */}
-              <div className="lg:col-span-4 space-y-3">
+              <div className="lg:col-span-4 space-y-3 lg:pb-44">
                 <h3
                   style={SERIF_FONT}
-                  className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight text-[#2B1B17]"
+                  className="text-3xl sm:text-4xl font-bold tracking-tight leading-[1.08] text-[#2B1B17]"
                 >
-                  {hoursSection?.content?.title || hoursSection?.title || "Opening Hours"}
+                  {(hoursSection?.content?.title || hoursSection?.title || "Opening Hours").includes(
+                    " "
+                  ) ? (
+                    <>
+                      {(hoursSection?.content?.title || hoursSection?.title || "Opening Hours")
+                        .split(" ")
+                        .slice(0, -1)
+                        .join(" ")}
+                      <br />
+                      {(hoursSection?.content?.title || hoursSection?.title || "Opening Hours")
+                        .split(" ")
+                        .slice(-1)[0]}
+                    </>
+                  ) : (
+                    hoursSection?.content?.title || hoursSection?.title || "Opening Hours"
+                  )}
                 </h3>
-                <p className="text-xs sm:text-sm text-[#5E463D] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#5E463D] leading-relaxed max-w-xs">
                   {hoursSection?.content?.description ||
                     hoursSection?.description ||
                     "Check our daily timings and plan your dine-in, takeaway or delivery."}
                 </p>
               </div>
 
-              {/* Right 7-Day Schedule Table */}
-              <div className="lg:col-span-8 space-y-2.5">
+              {/* Right 7-Day Schedule Box (Exact PDF Layout) */}
+              <div className="lg:col-span-8 bg-[#FFF9F2] border border-[#DEC9B3] rounded-2xl p-3 sm:p-4 shadow-xs space-y-2">
                 {resolvedHours.map((slot, index) => {
                   const firstSlot = slot.slots?.[0];
                   const timeText =
@@ -809,13 +863,13 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                   return (
                     <div
                       key={index}
-                      className={`rounded-xl border px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
+                      className={`rounded-xl border px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3 transition-colors ${
                         slot.isOpen
-                          ? "bg-white border-[#E8D6C3] shadow-2xs"
-                          : "bg-[#FBF0E2] border-[#E8D6C3]/80"
+                          ? "bg-white border-[#E5D3C0]"
+                          : "bg-[#FBF0E2] border-[#E5D3C0]/80"
                       }`}
                     >
-                      <div className="flex items-center gap-3 min-w-[110px]">
+                      <div className="flex items-center gap-3 min-w-[105px] sm:min-w-[130px]">
                         <span className="w-7 h-7 rounded-lg bg-[#FDF5EA] border border-[#E8D6C3] flex items-center justify-center text-[#8B1D1D] shrink-0">
                           <Calendar className="w-3.5 h-3.5" />
                         </span>
@@ -832,13 +886,13 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                       <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
                           slot.isOpen
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-red-50 text-red-700 border border-red-200"
+                            ? "bg-[#E9F7EC] text-[#1D7A38] border border-[#BCE3C5]"
+                            : "bg-[#9E1F1F] text-white border border-[#821818]"
                         }`}
                       >
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            slot.isOpen ? "bg-emerald-600" : "bg-red-600"
+                            slot.isOpen ? "bg-[#1D7A38]" : "bg-white"
                           }`}
                         />
                         <span>{slot.isOpen ? "Open" : "Closed"}</span>
@@ -852,7 +906,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
         </section>
       )}
 
-      {/* ───────────────── 10. FOOTER ───────────────── */}
+      {/* ───────────────── 10. FOOTER (With Static Bottom-Left Illustration) ───────────────── */}
       {footerSection && (
         <PublicFooter
           footerSection={footerSection}

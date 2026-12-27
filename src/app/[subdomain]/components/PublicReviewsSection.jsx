@@ -6,6 +6,29 @@ const SERIF_FONT = {
   fontFamily: '"Playfair Display", Georgia, "Times New Roman", serif',
 };
 
+function GoogleGIcon({ className = "w-5 h-5" }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
+
 export default function PublicReviewsSection({
   reviewsSection,
   googleReviewSection,
@@ -18,10 +41,20 @@ export default function PublicReviewsSection({
     reviewsSection?.content?.description ||
     "What our guests say about their dining experience";
 
+  const showGoogleBtn =
+    reviewsSection?.content?.showGoogleReviewButton !== undefined
+      ? Boolean(reviewsSection.content.showGoogleReviewButton)
+      : true;
+
   const resolvedGoogleLink =
-    googleReviewSection?.content?.googleReviewLink || googleReviewLink || "";
+    reviewsSection?.content?.googleReviewLink ||
+    googleReviewSection?.content?.googleReviewLink ||
+    googleReviewLink ||
+    "";
   const googleButtonText =
-    googleReviewSection?.content?.buttonText || "Review Us on Google";
+    reviewsSection?.content?.googleReviewButtonText ||
+    googleReviewSection?.content?.buttonText ||
+    "Review Us on Google";
 
   const totalReviews = reviewStats.totalReviews || reviews.length;
   const averageRating =
@@ -41,7 +74,7 @@ export default function PublicReviewsSection({
       className="py-16 sm:py-20 bg-[#F9EFE2] border-t border-[#E8D6C3] text-[#2B1B17]"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        {/* Section Header + Aggregate Rating + Google Review CTA Button */}
+        {/* Section Header + Aggregate Rating + Beautiful Google Review Button */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div>
             <h3
@@ -84,22 +117,31 @@ export default function PublicReviewsSection({
               </div>
             )}
 
-            {resolvedGoogleLink ? (
+            {showGoogleBtn && resolvedGoogleLink && (
               <a
                 href={resolvedGoogleLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs sm:text-sm shadow-md transition-all hover:-translate-y-0.5"
+                className="group relative inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#8B1D1D] via-[#9E1F1F] to-[#B42828] text-white shadow-[0_10px_28px_-6px_rgba(139,29,29,0.55)] hover:shadow-[0_16px_34px_-6px_rgba(139,29,29,0.7)] hover:-translate-y-0.5 transition-all duration-300"
               >
-                <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
-                <span>{googleButtonText}</span>
-                <ExternalLink className="w-3.5 h-3.5 opacity-90" />
+                <span className="w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-xs shrink-0 transition-transform duration-300 group-hover:scale-105">
+                  <GoogleGIcon className="w-4 h-4" />
+                </span>
+                <span className="text-left">
+                  <span className="flex items-center gap-0.5 mb-0.5">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star
+                        key={s}
+                        className="w-2.5 h-2.5 fill-amber-300 text-amber-300"
+                      />
+                    ))}
+                  </span>
+                  <span className="block text-xs sm:text-sm font-bold leading-tight">
+                    {googleButtonText}
+                  </span>
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-85 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
-            ) : (
-              <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E8D6C3] text-xs font-semibold text-[#6E554B]">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                <span>5-Star Diner Experiences</span>
-              </span>
             )}
           </div>
         </div>
@@ -120,7 +162,7 @@ export default function PublicReviewsSection({
               return (
                 <div
                   key={r.id || r._id || idx}
-                  className="bg-white p-5 rounded-2xl border border-[#E8D6C3] shadow-xs flex flex-col justify-between transition-all hover:shadow-md hover:-translate-y-0.5"
+                  className="bg-white p-5 rounded-2xl border border-[#E8D6C3] shadow-xs flex flex-col justify-between transition-all duration-300 hover:shadow-md hover:-translate-y-1"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">

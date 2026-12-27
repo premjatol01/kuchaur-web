@@ -19,7 +19,11 @@ export default function GalleryCarousel({
 
   const resolveUrl = (url) => {
     if (!url) return "";
-    if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
+    if (
+      url.startsWith("http://") ||
+      url.startsWith("https://") ||
+      url.startsWith("data:")
+    ) {
       return url;
     }
     return `${apiBase}${url.startsWith("/") ? url : `/${url}`}`;
@@ -27,33 +31,36 @@ export default function GalleryCarousel({
 
   const total = images.length;
   const currentIdx = ((activeIndex % total) + total) % total;
-  const prevIdx = (currentIdx - 1 + total) % total;
-  const nextIdx = (currentIdx + 1) % total;
 
   const handlePrev = () => setActiveIndex((prev) => (prev - 1 + total) % total);
   const handleNext = () => setActiveIndex((prev) => (prev + 1) % total);
 
-  const currentImg = images[currentIdx];
-  const prevImg = total > 1 ? images[prevIdx] : null;
-  const nextImg = total > 2 ? images[nextIdx] : total === 2 ? images[nextIdx] : null;
+  // Compute relative circular offset (-1, 0, +1, or hidden) for smooth CSS transforms
+  const getRelativeOffset = (idx) => {
+    if (total === 1) return 0;
+    let diff = idx - currentIdx;
+    if (diff > total / 2) diff -= total;
+    if (diff < -total / 2) diff += total;
+    return diff;
+  };
 
   return (
     <section
       id="gallery"
-      className="py-16 sm:py-20 bg-[#240606] text-[#FFFDF9] relative overflow-hidden"
+      className="py-16 sm:py-24 bg-[#240606] text-[#FFFDF9] relative overflow-hidden"
     >
-      {/* Subtle warm radial glow behind active image */}
+      {/* Subtle warm radial spotlight behind center slide */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(circle at 50% 60%, rgba(158, 31, 31, 0.35) 0%, rgba(36, 6, 6, 0) 65%)",
+            "radial-gradient(circle at 50% 58%, rgba(180, 62, 28, 0.34) 0%, rgba(36, 6, 6, 0) 62%)",
         }}
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Header Row */}
-        <div className="flex items-end justify-between gap-4 mb-10">
+        <div className="flex items-end justify-between gap-4 mb-10 sm:mb-12">
           <div>
             <h3
               style={SERIF_FONT}
@@ -74,7 +81,7 @@ export default function GalleryCarousel({
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous gallery image"
-                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center transition-all duration-200 hover:scale-105 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -82,7 +89,7 @@ export default function GalleryCarousel({
                 type="button"
                 onClick={handleNext}
                 aria-label="Next gallery image"
-                className="w-9 h-9 rounded-full bg-white hover:bg-[#FDF5EA] text-[#240606] flex items-center justify-center transition-colors shadow-md cursor-pointer"
+                className="w-10 h-10 rounded-full bg-white hover:bg-[#FDF5EA] text-[#240606] flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-md cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -90,58 +97,76 @@ export default function GalleryCarousel({
           )}
         </div>
 
-        {/* Spotlight Carousel */}
-        <div className="flex items-center justify-center gap-4 sm:gap-6">
-          {/* Left peek image */}
-          {prevImg && (
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="View previous image"
-              className="hidden md:block w-1/4 aspect-[4/3] rounded-2xl overflow-hidden border border-white/10 opacity-45 hover:opacity-75 scale-90 transition-all duration-300 shrink-0 cursor-pointer"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={resolveUrl(prevImg.url)}
-                alt={prevImg.caption || "Previous gallery item"}
-                className="w-full h-full object-cover"
-              />
-            </button>
-          )}
+        {/* Smooth Center-Spotlight Slider Stage */}
+        <div className="relative h-[260px] sm:h-[340px] md:h-[390px] flex items-center justify-center select-none">
+          {images.map((img, idx) => {
+            const offset = getRelativeOffset(idx);
+            const absOffset = Math.abs(offset);
+            const isCenter = offset === 0;
+            const isAdjacent = absOffset === 1 && total >= 2;
+            const isFarEdge = absOffset === 2 && total >= 5;
 
-          {/* Center spotlight image */}
-          <div className="w-full md:w-1/2 max-w-xl aspect-[4/3] rounded-2xl overflow-hidden border-2 border-[#C87D4B]/70 shadow-[0_20px_50px_rgba(0,0,0,0.55)] bg-[#1A0404] relative shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={resolveUrl(currentImg.url)}
-              alt={currentImg.caption || `Gallery image ${currentIdx + 1}`}
-              className="w-full h-full object-cover transition-opacity duration-300"
-            />
-            {currentImg.caption && (
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-4 py-3">
-                <p className="text-xs text-white/90 font-medium truncate">
-                  {currentImg.caption}
-                </p>
-              </div>
-            )}
-          </div>
+            if (!isCenter && !isAdjacent && !isFarEdge) {
+              return (
+                <div
+                  key={idx}
+                  aria-hidden="true"
+                  className="absolute w-[78%] sm:w-[52%] md:w-[44%] aspect-[4/3] opacity-0 pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{
+                    transform: `translateX(${offset > 0 ? "125%" : "-125%"}) scale(0.72)`,
+                  }}
+                />
+              );
+            }
 
-          {/* Right peek image */}
-          {nextImg && (
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="View next image"
-              className="hidden md:block w-1/4 aspect-[4/3] rounded-2xl overflow-hidden border border-white/10 opacity-45 hover:opacity-75 scale-90 transition-all duration-300 shrink-0 cursor-pointer"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={resolveUrl(nextImg.url)}
-                alt={nextImg.caption || "Next gallery item"}
-                className="w-full h-full object-cover"
-              />
-            </button>
-          )}
+            const translatePct =
+              offset === 0
+                ? "0%"
+                : offset === -1
+                ? "-78%"
+                : offset === 1
+                ? "78%"
+                : offset < 0
+                ? "-138%"
+                : "138%";
+
+            const scaleVal = isCenter ? 1 : isAdjacent ? 0.84 : 0.7;
+            const opacityVal = isCenter ? 1 : isAdjacent ? 0.55 : 0.22;
+            const zIdx = isCenter ? 30 : isAdjacent ? 20 : 10;
+
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => !isCenter && setActiveIndex(idx)}
+                aria-label={img.caption || `Gallery image ${idx + 1}`}
+                className={`absolute w-[84%] sm:w-[58%] md:w-[46%] max-w-[460px] aspect-[4/3] rounded-2xl overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isCenter
+                    ? "border-2 border-[#E08A44]/85 shadow-[0_0_48px_rgba(224,138,68,0.32),0_20px_50px_rgba(0,0,0,0.6)] cursor-default"
+                    : "border border-white/15 hover:opacity-80 cursor-pointer"
+                } ${isFarEdge ? "hidden md:block" : ""}`}
+                style={{
+                  transform: `translateX(${translatePct}) scale(${scaleVal})`,
+                  opacity: opacityVal,
+                  zIndex: zIdx,
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={resolveUrl(img.url)}
+                  alt={img.caption || `Gallery ${idx + 1}`}
+                  className="w-full h-full object-cover"
+                />
+                {isCenter && img.caption && (
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-4 py-3 text-left">
+                    <p className="text-xs text-white/95 font-medium truncate">
+                      {img.caption}
+                    </p>
+                  </div>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Pagination Dots */}
@@ -153,9 +178,9 @@ export default function GalleryCarousel({
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Go to image ${idx + 1}`}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
                   idx === currentIdx
-                    ? "w-6 bg-white"
+                    ? "w-7 bg-white"
                     : "w-2 bg-white/30 hover:bg-white/60"
                 }`}
               />

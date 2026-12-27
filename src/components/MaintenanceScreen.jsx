@@ -1,5 +1,6 @@
 "use client";
 
+import { getBackendOrigin } from "@/utils/apiUrl";
 import React from "react";
 import { Wrench, Sparkles, RefreshCw, ShieldCheck, Clock } from "lucide-react";
 
@@ -12,7 +13,7 @@ export default function MaintenanceScreen({
     window.location.reload();
   };
 
-  const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+  const API_BASE = getBackendOrigin();
   const fullLogoUrl = logoUrl ? (logoUrl.startsWith("http") ? logoUrl : `${API_BASE}${logoUrl}`) : null;
 
   return (

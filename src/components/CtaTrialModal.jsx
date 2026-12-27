@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useEffect } from "react";
 import Select from "react-select";
 import {
@@ -239,7 +240,7 @@ export default function CtaTrialModal({
     setSubmitting(true);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+      const apiUrl = getApiUrl();
 
       const hasPlan = Boolean(formData.package && formData.package !== "skip");
       const hasDuration = Boolean(formData.duration && formData.duration !== "skip");

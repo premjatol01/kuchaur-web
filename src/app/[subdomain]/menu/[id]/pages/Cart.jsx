@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -153,7 +154,7 @@ const Cart = () => {
     const hasPhone = mobile?.verified || (cleanDigits.length >= 10);
     if (!subdomain || cartItems.length === 0 || appliedOffer || !hasPhone) return;
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    const apiUrl = getApiUrl();
     const tableSpend = (currentSession?.subtotal ?? activeOrder?.total ?? 0) + subtotal;
 
     fetch(`${apiUrl}/public/offers/check-eligibility`, {

@@ -1,0 +1,433 @@
+/* ============================================================
+   KuchAur Restaurant Storefront — Urban Café Editorial Layout
+   Driven dynamically by --theme-* CSS custom properties from
+   restaurant-panel > Website > Website Colors.
+   ============================================================ */
+
+.portfolio-shell {
+  background: var(--theme-background);
+  color: var(--theme-text);
+  font-family: var(--font-sans, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.portfolio-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.portfolio-serif {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+}
+
+.portfolio-section-title {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: clamp(1.9rem, 3.2vw, 2.55rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  color: var(--theme-text);
+}
+
+.portfolio-section-title-band {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: clamp(1.9rem, 3.1vw, 2.45rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.14;
+  color: var(--theme-band-text);
+}
+
+/* ============================================================
+   NAVBAR
+   ============================================================ */
+.portfolio-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--theme-nav-bg);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.portfolio-header.scrolled {
+  background: var(--theme-nav-bg-scrolled);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.portfolio-nav-inner {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.portfolio-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.portfolio-brand-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--theme-primary);
+  color: var(--theme-primary-text);
+  font-weight: 800;
+  font-size: 0.8rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--theme-primary) 45%, transparent);
+}
+
+.portfolio-brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  flex-shrink: 0;
+}
+
+.portfolio-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.08;
+  min-width: 0;
+}
+
+.portfolio-brand-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #fff8f3;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 210px;
+}
+
+.portfolio-brand-sub {
+  margin-top: 2px;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(235, 218, 208, 0.72);
+  white-space: nowrap;
+}
+
+.portfolio-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.portfolio-nav-links a {
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(250, 240, 234, 0.88);
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.portfolio-nav-links a:hover {
+  color: var(--theme-secondary);
+}
+
+.portfolio-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.portfolio-btn-nav-white {
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  background: #ffffff;
+  color: #21100c;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.portfolio-btn-nav-white:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(255, 255, 255, 0.22);
+}
+
+.portfolio-btn-nav-accent {
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--theme-primary);
+  color: var(--theme-primary-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.portfolio-btn-nav-accent:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--theme-primary) 45%, transparent);
+}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.portfolio-hero {
+  position: relative;
+  min-height: 490px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: var(--theme-gallery-bg);
+}
+
+.portfolio-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}
+
+.portfolio-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(18, 6, 8, 0.94) 0%,
+      rgba(22, 7, 10, 0.84) 38%,
+      rgba(28, 8, 10, 0.45) 68%,
+      rgba(20, 6, 8, 0.28) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(18, 6, 8, 0.45) 0%,
+      transparent 28%,
+      transparent 78%,
+      rgba(18, 6, 8, 0.58) 100%
+    );
+}
+
+.portfolio-hero-stamp {
+  position: absolute;
+  right: clamp(28px, 12vw, 175px);
+  top: 48%;
+  transform: translateY(-50%) rotate(-12deg);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.68;
+}
+
+/* ============================================================
+   ABOUT BLOB VISUAL
+   ============================================================ */
+.portfolio-about-visual {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  aspect-ratio: 1.08 / 1;
+  margin: 0 auto;
+}
+
+.portfolio-about-shape-primary {
+  position: absolute;
+  inset: 0 18px 18px 0;
+  background: var(--theme-primary);
+  border-radius: 74px 36px 56px 36px;
+  transform: rotate(-4deg);
+  opacity: 0.9;
+}
+
+.portfolio-about-shape-secondary {
+  position: absolute;
+  inset: 14px 4px 0 28px;
+  background: var(--theme-secondary);
+  border-radius: 40px 64px 48px 34px;
+  transform: rotate(3deg);
+  opacity: 0.78;
+}
+
+.portfolio-about-shape-accent {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  right: 8px;
+  bottom: 12px;
+  background: color-mix(in srgb, var(--theme-primary) 55%, var(--theme-secondary));
+  border-radius: 26px 42px 32px 26px;
+  transform: rotate(10deg);
+}
+
+.portfolio-about-photo-frame {
+  position: relative;
+  z-index: 2;
+  width: calc(100% - 26px);
+  height: calc(100% - 24px);
+  margin: 12px auto 0;
+  border-radius: 38px;
+  overflow: hidden;
+  border: 6px solid #fffdf9;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.16);
+}
+
+/* ============================================================
+   THEMED ACCENT BAND (OFFERS & CONTACT)
+   ============================================================ */
+.portfolio-band {
+  position: relative;
+  background: var(--theme-band-bg);
+  color: var(--theme-band-text);
+  overflow: hidden;
+}
+
+.portfolio-crimson-pattern {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.portfolio-crimson-pattern-tr {
+  top: -36px;
+  right: -40px;
+  width: 440px;
+  height: 420px;
+}
+
+.portfolio-crimson-pattern-bl {
+  bottom: -110px;
+  left: -95px;
+  width: 390px;
+  height: 310px;
+}
+
+/* ============================================================
+   3D GALLERY CAROUSEL
+   ============================================================ */
+.portfolio-gallery-section {
+  position: relative;
+  background: var(--theme-gallery-bg);
+  overflow: hidden;
+}
+
+.portfolio-gallery-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 48% 64% at 50% 56%,
+    color-mix(in srgb, var(--theme-primary) 34%, transparent) 0%,
+    color-mix(in srgb, var(--theme-primary) 16%, transparent) 46%,
+    transparent 76%
+  );
+  pointer-events: none;
+}
+
+.portfolio-gallery-stage {
+  position: relative;
+  z-index: 2;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 16px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  height: 315px;
+}
+
+.portfolio-gallery-card {
+  border-radius: 16px;
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease, box-shadow 0.4s ease;
+}
+
+.portfolio-slot-far-left,
+.portfolio-slot-far-right {
+  width: 100px;
+  height: 165px;
+  opacity: 0.42;
+  filter: brightness(0.75);
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 35%, transparent);
+}
+
+.portfolio-slot-left,
+.portfolio-slot-right {
+  width: 225px;
+  height: 210px;
+  opacity: 0.92;
+  border: 1.5px solid color-mix(in srgb, var(--theme-primary) 65%, #ffffff);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--theme-primary) 28%, transparent);
+}
+
+.portfolio-slot-center {
+  width: 318px;
+  height: 286px;
+  opacity: 1;
+  border: 2px solid var(--theme-primary);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--theme-primary) 22%, transparent),
+    0 0 42px color-mix(in srgb, var(--theme-primary) 45%, transparent),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 980px) {
+  .portfolio-slot-far-left,
+  .portfolio-slot-far-right {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .portfolio-container {
+    padding: 0 16px;
+  }
+
+  .portfolio-hero {
+    min-height: 430px;
+  }
+
+  .portfolio-hero-stamp {
+    display: none;
+  }
+
+  .portfolio-gallery-stage {
+    height: 245px;
+    gap: 12px;
+  }
+
+  .portfolio-slot-left,
+  .portfolio-slot-right {
+    width: 118px;
+    height: 148px;
+  }
+
+  .portfolio-slot-center {
+    width: 212px;
+    height: 215px;
+  }
+}

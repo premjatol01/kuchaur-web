@@ -32,7 +32,7 @@ export const menuItems = [
   {
     id: "chilli-mushroom",
     categoryId: 1,
-    title: "Chilli Garlic Mushroom",
+    title: "Chilli Garlic Mushroomm",
     description: "Wok-tossed mushroom, spring onion & soy glaze",
     price: 310,
     mrp: 350,

@@ -2,11 +2,9 @@ import { io } from "socket.io-client";
 
 let socket = null;
 
-const SOCKET_URL =
-  process.env.NEXT_PUBLIC_SOCKET_URL ||
-  (process.env.NEXT_PUBLIC_API_URL
-    ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, "")
-    : "http://localhost:5000");
+import { getBackendOrigin } from "../utils/apiUrl";
+
+const SOCKET_URL = getBackendOrigin();
 
 /**
  * Connects customer browser to Socket.io and joins the table room.

@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import { useState } from "react";
 import Link from "next/link";
 import { Utensils, Mail, ArrowLeft, CheckCircle, AlertCircle } from "lucide-react";
@@ -33,7 +34,7 @@ export default function ForgotPasswordPage() {
 
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/auth/forgot-password`,
+        `${getApiUrl()}/auth/forgot-password`,
         {
           method: "POST",
           headers: {

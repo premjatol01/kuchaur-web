@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiUrl } from "@/utils/apiUrl";
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
 import { ChevronRight, Sparkles, History, TrendingUp, Calendar, Tag } from "lucide-react";
@@ -123,7 +124,7 @@ export default function OfferCarousel() {
   // Fetch directly from API for freshness
   useEffect(() => {
     if (!subdomain) return;
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    const apiUrl = getApiUrl();
 
     fetch(`${apiUrl}/public/offers/${encodeURIComponent(subdomain)}`, {
       cache: "no-store",

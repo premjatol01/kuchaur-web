@@ -10,6 +10,7 @@ export default function PublicMapView({
   address,
   restaurantName,
   showDirections = true,
+  compact = false,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -88,56 +89,45 @@ export default function PublicMapView({
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || restaurantName || "")}`;
 
   return (
-    <div
-      style={{
-        backgroundColor: "var(--theme-surface)",
-        borderColor: "var(--theme-border)",
-      }}
-      className="rounded-2xl border overflow-hidden shadow-sm"
-    >
-      <div className="relative" style={{ height: "360px", width: "100%" }}>
+    <div className="rounded-2xl border border-[#E8D6C3] bg-white overflow-hidden shadow-md">
+      <div className="relative" style={{ height: compact ? "340px" : "360px", width: "100%" }}>
         {!mapLoaded && (
-          <div className="absolute inset-0 bg-gray-50 flex items-center justify-center text-xs text-gray-400">
+          <div className="absolute inset-0 bg-[#FDF5EA] flex items-center justify-center text-xs text-[#6E554B]">
             Loading interactive map...
           </div>
         )}
         <div ref={containerRef} style={{ height: "100%", width: "100%", zIndex: 10 }} />
       </div>
 
-      <div
-        className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t"
-        style={{ borderColor: "var(--theme-border)" }}
-      >
-        <div className="flex items-start gap-2.5">
-          <MapPin className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--theme-primary)" }} />
-          <div>
-            <p className="text-sm font-semibold" style={{ color: "var(--theme-text)" }}>
-              {restaurantName || "Our Location"}
-            </p>
-            {address && (
-              <p className="text-xs mt-0.5" style={{ color: "var(--theme-text-muted)" }}>
-                {address}
+      {!compact && (
+        <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#E8D6C3]">
+          <div className="flex items-start gap-2.5">
+            <MapPin className="w-5 h-5 shrink-0 mt-0.5 text-[#8B1D1D]" />
+            <div>
+              <p className="text-sm font-semibold text-[#2B1B17]">
+                {restaurantName || "Our Location"}
               </p>
-            )}
+              {address && (
+                <p className="text-xs mt-0.5 text-[#6E554B]">
+                  {address}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
 
-        {showDirections && (
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              backgroundColor: "var(--theme-primary)",
-              color: "var(--theme-primary-text)",
-            }}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-transform hover:scale-105 shrink-0"
-          >
-            <Navigation className="w-4 h-4" />
-            <span>Get Directions</span>
-          </a>
-        )}
-      </div>
+          {showDirections && (
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#9E1F1F] text-white text-xs sm:text-sm font-semibold transition-transform hover:scale-105 shrink-0"
+            >
+              <Navigation className="w-4 h-4" />
+              <span>Get Directions</span>
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

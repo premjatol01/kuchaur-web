@@ -9,9 +9,14 @@ import {
   Mail,
   MapPin,
   MessageSquare,
-  MessageCircle,
-  Sparkles,
+  User,
+  ListFilter,
+  PencilLine,
 } from "lucide-react";
+
+const SERIF_FONT = {
+  fontFamily: '"Playfair Display", Georgia, "Times New Roman", serif',
+};
 
 export default function InquiryForm({
   subdomain,
@@ -124,7 +129,7 @@ export default function InquiryForm({
       } else {
         setServerError(data.message || "Failed to submit inquiry. Please try again.");
       }
-    } catch (err) {
+    } catch {
       setServerError("Network error. Please check your connection and try again.");
     } finally {
       setIsSubmitting(false);
@@ -144,267 +149,98 @@ export default function InquiryForm({
     setIsSubmitted(false);
   };
 
+  const primaryPhoneOrWa = contactInfo.phone || contactInfo.whatsapp || contactInfo.alternatePhone;
+  const primaryEmail = contactInfo.email || contactInfo.alternateEmail;
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* Left Column: Direct Contact & Information Card */}
-      <div
-        style={{
-          backgroundColor: "var(--theme-surface)",
-          borderColor: "var(--theme-border)",
-        }}
-        className="lg:col-span-5 p-6 sm:p-8 rounded-2xl border shadow-sm space-y-6"
-      >
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      {/* Left Column: Direct Contact Info on Deep Crimson Background */}
+      <div className="lg:col-span-5 text-white space-y-6 pt-2">
         <div>
-          <span
-            style={{
-              backgroundColor: "var(--theme-primary-soft)",
-              color: "var(--theme-primary)",
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold mb-3"
+          <h3
+            style={SERIF_FONT}
+            className="text-3xl sm:text-4xl font-bold tracking-tight text-white"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>We're Here to Help</span>
-          </span>
-          <h4
-            style={{ color: "var(--theme-text)" }}
-            className="text-xl sm:text-2xl font-bold"
-          >
-            {content?.title || "Get in Touch"}
-          </h4>
-          <p
-            style={{ color: "var(--theme-text-muted)" }}
-            className="text-xs sm:text-sm mt-2 leading-relaxed"
-          >
+            {content?.title || "Contact Us"}
+          </h3>
+          <p className="text-xs sm:text-sm text-[#F5DDD5] mt-3 leading-relaxed max-w-sm">
             {content?.description ||
-              "Whether you want to reserve a table, plan an event, or have a question about our menu, drop us a line and our team will get back to you promptly."}
+              "Questions, table requests or special plans? Send us an inquiry. We'd love to hear from you."}
           </p>
         </div>
 
-        <div className="space-y-4 pt-2 border-t" style={{ borderColor: "var(--theme-border)" }}>
-          {/* 1. Phone Numbers (Primary / Alternate) */}
-          {(contactInfo.phone || contactInfo.alternatePhone) && (
-            <div className="flex items-start gap-3">
-              <div
-                style={{
-                  backgroundColor: "var(--theme-primary-soft)",
-                  color: "var(--theme-primary)",
-                }}
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-              >
+        <div className="space-y-4 pt-2">
+          {primaryPhoneOrWa && (
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0 text-white">
                 <Phone className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-xs font-medium" style={{ color: "var(--theme-text-muted)" }}>
-                  Phone Number
-                </p>
-                <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-                  {contactInfo.phone && (
-                    <a
-                      href={`tel:${contactInfo.phone.replace(/[^0-9+]/g, "")}`}
-                      style={{ color: "var(--theme-text)" }}
-                      className="hover:underline"
-                    >
-                      {contactInfo.phone}
-                    </a>
-                  )}
-                  {contactInfo.phone && contactInfo.alternatePhone && (
-                    <span style={{ color: "var(--theme-text-muted)" }}>/</span>
-                  )}
-                  {contactInfo.alternatePhone && (
-                    <a
-                      href={`tel:${contactInfo.alternatePhone.replace(/[^0-9+]/g, "")}`}
-                      style={{ color: "var(--theme-text)" }}
-                      className="hover:underline"
-                    >
-                      {contactInfo.alternatePhone}
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 2. WhatsApp Number */}
-          {contactInfo.whatsapp && (
-            <div className="flex items-start gap-3">
-              <div
-                style={{
-                  backgroundColor: "var(--theme-primary-soft)",
-                  color: "var(--theme-primary)",
-                }}
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-              >
-                <MessageCircle className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-xs font-medium" style={{ color: "var(--theme-text-muted)" }}>
-                  WhatsApp Number
-                </p>
+                <p className="text-[11px] font-medium text-[#EAD2CA]">Call or WhatsApp</p>
                 <a
-                  href={`https://wa.me/${contactInfo.whatsapp.replace(/[^0-9]/g, "").length === 10 ? `91${contactInfo.whatsapp.replace(/[^0-9]/g, "")}` : contactInfo.whatsapp.replace(/[^0-9]/g, "")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ color: "var(--theme-text)" }}
-                  className="text-sm font-semibold hover:underline"
+                  href={`tel:${String(primaryPhoneOrWa).replace(/[^0-9+]/g, "")}`}
+                  className="text-sm font-semibold text-white hover:underline block mt-0.5"
                 >
-                  {contactInfo.whatsapp}
+                  {primaryPhoneOrWa}
                 </a>
+                {contactInfo.alternatePhone && contactInfo.alternatePhone !== primaryPhoneOrWa && (
+                  <a
+                    href={`tel:${contactInfo.alternatePhone.replace(/[^0-9+]/g, "")}`}
+                    className="text-xs text-[#EAD2CA] hover:underline block"
+                  >
+                    {contactInfo.alternatePhone}
+                  </a>
+                )}
               </div>
             </div>
           )}
 
-          {/* 3. Customer Support Number */}
-          {contactInfo.supportPhone && (
-            <div className="flex items-start gap-3">
-              <div
-                style={{
-                  backgroundColor: "var(--theme-primary-soft)",
-                  color: "var(--theme-primary)",
-                }}
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-              >
-                <Phone className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-xs font-medium" style={{ color: "var(--theme-text-muted)" }}>
-                  Support Number
-                </p>
-                <a
-                  href={`tel:${contactInfo.supportPhone.replace(/[^0-9+]/g, "")}`}
-                  style={{ color: "var(--theme-text)" }}
-                  className="text-sm font-semibold hover:underline"
-                >
-                  {contactInfo.supportPhone}
-                </a>
-              </div>
-            </div>
-          )}
-
-          {/* 4. Email Addresses (Primary / Alternate) */}
-          {(contactInfo.email || contactInfo.alternateEmail) && (
-            <div className="flex items-start gap-3">
-              <div
-                style={{
-                  backgroundColor: "var(--theme-primary-soft)",
-                  color: "var(--theme-primary)",
-                }}
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-              >
+          {primaryEmail && (
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0 text-white">
                 <Mail className="w-4 h-4" />
               </div>
-              <div>
-                <p className="text-xs font-medium" style={{ color: "var(--theme-text-muted)" }}>
-                  Email Address
-                </p>
-                <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold break-all">
-                  {contactInfo.email && (
-                    <a
-                      href={`mailto:${contactInfo.email}`}
-                      style={{ color: "var(--theme-text)" }}
-                      className="hover:underline"
-                    >
-                      {contactInfo.email}
-                    </a>
-                  )}
-                  {contactInfo.email && contactInfo.alternateEmail && (
-                    <span style={{ color: "var(--theme-text-muted)" }}>/</span>
-                  )}
-                  {contactInfo.alternateEmail && (
-                    <a
-                      href={`mailto:${contactInfo.alternateEmail}`}
-                      style={{ color: "var(--theme-text)" }}
-                      className="hover:underline"
-                    >
-                      {contactInfo.alternateEmail}
-                    </a>
-                  )}
-                </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-[#EAD2CA]">Email</p>
+                <a
+                  href={`mailto:${primaryEmail}`}
+                  className="text-sm font-semibold text-white hover:underline break-all block mt-0.5"
+                >
+                  {primaryEmail}
+                </a>
               </div>
             </div>
           )}
 
-          {/* 5. Address */}
           {contactInfo.address && (
-            <div className="flex items-start gap-3">
-              <div
-                style={{
-                  backgroundColor: "var(--theme-primary-soft)",
-                  color: "var(--theme-primary)",
-                }}
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-              >
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0 text-white">
                 <MapPin className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-xs font-medium" style={{ color: "var(--theme-text-muted)" }}>
-                  Restaurant Address
-                </p>
-                <p
-                  style={{ color: "var(--theme-text)" }}
-                  className="text-sm font-medium leading-snug"
-                >
+                <p className="text-[11px] font-medium text-[#EAD2CA]">Visit Us</p>
+                <p className="text-sm font-medium text-white leading-snug mt-0.5">
                   {contactInfo.address}
                 </p>
               </div>
             </div>
           )}
         </div>
-
-        <div
-          style={{
-            backgroundColor: "var(--theme-surface-soft)",
-            borderColor: "var(--theme-border)",
-          }}
-          className="p-4 rounded-xl border flex items-center gap-3"
-        >
-          <MessageSquare
-            className="w-5 h-5 shrink-0"
-            style={{ color: "var(--theme-primary)" }}
-          />
-          <p
-            style={{ color: "var(--theme-text-muted)" }}
-            className="text-xs leading-relaxed"
-          >
-            Direct inquiries are forwarded immediately to the manager on duty.
-          </p>
-        </div>
       </div>
 
-      {/* Right Column: Inquiry Form or Submission Success */}
-      <div
-        style={{
-          backgroundColor: "var(--theme-surface)",
-          borderColor: "var(--theme-border)",
-        }}
-        className="lg:col-span-7 p-6 sm:p-8 rounded-2xl border shadow-sm"
-      >
+      {/* Right Column: Elevated Cream Card Form */}
+      <div className="lg:col-span-7 bg-[#FFF9F2] text-[#2B1B17] rounded-2xl border border-[#E8D6C3] shadow-2xl overflow-hidden">
         {isSubmitted ? (
-          <div className="py-12 text-center space-y-5 animate-in fade-in zoom-in duration-300">
-            <div
-              style={{
-                backgroundColor: "color-mix(in srgb, #10b981 15%, transparent)",
-                color: "#10b981",
-              }}
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-            >
+          <div className="p-8 sm:p-12 text-center space-y-5">
+            <div className="w-16 h-16 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-9 h-9" />
             </div>
 
             <div className="space-y-2">
-              <h4
-                style={{ color: "var(--theme-text)" }}
-                className="text-xl sm:text-2xl font-bold"
-              >
-                Thank You!
-              </h4>
-              <p
-                style={{ color: "var(--theme-text-muted)" }}
-                className="text-sm max-w-md mx-auto"
-              >
-                Your inquiry has been delivered directly to {restaurantName || "our team"}. We will contact you at{" "}
-                <span className="font-semibold" style={{ color: "var(--theme-text)" }}>
-                  {formData.mobile}
-                </span>{" "}
+              <h4 className="text-xl sm:text-2xl font-bold text-[#2B1B17]">Thank You!</h4>
+              <p className="text-sm text-[#6E554B] max-w-md mx-auto">
+                Your inquiry has been delivered directly to {restaurantName || "our team"}. We will
+                contact you at <span className="font-semibold text-[#2B1B17]">{formData.mobile}</span>{" "}
                 shortly.
               </p>
             </div>
@@ -412,201 +248,157 @@ export default function InquiryForm({
             <button
               type="button"
               onClick={handleReset}
-              style={{
-                borderColor: "var(--theme-border)",
-                color: "var(--theme-text)",
-              }}
-              className="px-5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              className="px-5 py-2.5 rounded-xl border border-[#E8D6C3] bg-white text-xs sm:text-sm font-semibold text-[#2B1B17] hover:bg-[#FDF5EA] transition-colors cursor-pointer"
             >
               Send Another Inquiry
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <h4
-              style={{ color: "var(--theme-text)" }}
-              className="text-lg font-bold pb-1"
-            >
-              Send a Message
-            </h4>
+          <form onSubmit={handleSubmit}>
+            {/* Card Header */}
+            <div className="px-6 sm:px-8 py-4 border-b border-[#EFE2D2] flex items-center gap-2.5 bg-[#FFFDF9]">
+              <MessageSquare className="w-4 h-4 text-[#8B1D1D]" />
+              <h4 className="text-base font-bold text-[#2B1B17]">Send a Message</h4>
+            </div>
 
-            {serverError && (
-              <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 text-xs">
-                {serverError}
+            <div className="p-6 sm:p-8 space-y-4">
+              {serverError && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs">
+                  {serverError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {fields.name?.enabled && (
+                  <div>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-[#9A8074] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        name="name"
+                        value={formData.name}
+                        onChange={handleChange}
+                        aria-label="Your Name"
+                        placeholder={`e.g. Rahul Sharma${fields.name.required ? " *" : ""}`}
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-white text-sm text-[#2B1B17] outline-none focus:ring-2 focus:ring-[#8B1D1D]/20 transition-all ${
+                          errors.name ? "border-red-500" : "border-[#E3D0BC] focus:border-[#8B1D1D]"
+                        }`}
+                      />
+                    </div>
+                    {errors.name && <p className="text-red-600 text-[11px] mt-1">{errors.name}</p>}
+                  </div>
+                )}
+
+                {fields.mobile?.enabled && (
+                  <div>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 text-[#9A8074] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="tel"
+                        name="mobile"
+                        value={formData.mobile}
+                        onChange={handleChange}
+                        aria-label="Mobile Number"
+                        placeholder={`10-digit mobile number${fields.mobile.required ? " *" : ""}`}
+                        maxLength={10}
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-white text-sm text-[#2B1B17] outline-none focus:ring-2 focus:ring-[#8B1D1D]/20 transition-all ${
+                          errors.mobile ? "border-red-500" : "border-[#E3D0BC] focus:border-[#8B1D1D]"
+                        }`}
+                      />
+                    </div>
+                    {errors.mobile && (
+                      <p className="text-red-600 text-[11px] mt-1">{errors.mobile}</p>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Name Field */}
-              {fields.name?.enabled && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {fields.email?.enabled && (
+                  <div>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-[#9A8074] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        aria-label="Email Address"
+                        placeholder={`e.g. rahul@example.com${fields.email.required ? " *" : ""}`}
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-white text-sm text-[#2B1B17] outline-none focus:ring-2 focus:ring-[#8B1D1D]/20 transition-all ${
+                          errors.email ? "border-red-500" : "border-[#E3D0BC] focus:border-[#8B1D1D]"
+                        }`}
+                      />
+                    </div>
+                    {errors.email && (
+                      <p className="text-red-600 text-[11px] mt-1">{errors.email}</p>
+                    )}
+                  </div>
+                )}
+
+                {fields.purpose?.enabled && (
+                  <div>
+                    <div className="relative">
+                      <ListFilter className="w-4 h-4 text-[#9A8074] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        name="purpose"
+                        value={formData.purpose}
+                        onChange={handleChange}
+                        aria-label="Purpose of Inquiry"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3D0BC] focus:border-[#8B1D1D] bg-white text-sm text-[#2B1B17] outline-none focus:ring-2 focus:ring-[#8B1D1D]/20 transition-all cursor-pointer"
+                      >
+                        {purposeOptions.map((opt, i) => (
+                          <option key={i} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {fields.message?.enabled && (
                 <div>
-                  <label
-                    style={{ color: "var(--theme-text)" }}
-                    className="block text-xs font-semibold mb-1.5"
-                  >
-                    Your Name {fields.name.required && <span className="text-red-500">*</span>}
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    placeholder="e.g. Rahul Sharma"
-                    style={{
-                      backgroundColor: "var(--theme-background)",
-                      borderColor: errors.name ? "#ef4444" : "var(--theme-border)",
-                      color: "var(--theme-text)",
-                    }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-                  />
-                  {errors.name && (
-                    <p className="text-red-500 text-[11px] mt-1">{errors.name}</p>
+                  <div className="relative">
+                    <PencilLine className="w-4 h-4 text-[#9A8074] absolute left-3.5 top-3.5 pointer-events-none" />
+                    <textarea
+                      name="message"
+                      value={formData.message}
+                      onChange={handleChange}
+                      rows={4}
+                      aria-label="Message"
+                      placeholder={`How can we help?${fields.message.required ? " *" : ""}`}
+                      className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-white text-sm text-[#2B1B17] outline-none focus:ring-2 focus:ring-[#8B1D1D]/20 transition-all resize-none ${
+                        errors.message ? "border-red-500" : "border-[#E3D0BC] focus:border-[#8B1D1D]"
+                      }`}
+                    />
+                  </div>
+                  {errors.message && (
+                    <p className="text-red-600 text-[11px] mt-1">{errors.message}</p>
                   )}
                 </div>
               )}
 
-              {/* Mobile Field */}
-              {fields.mobile?.enabled && (
-                <div>
-                  <label
-                    style={{ color: "var(--theme-text)" }}
-                    className="block text-xs font-semibold mb-1.5"
-                  >
-                    Mobile Number {fields.mobile.required && <span className="text-red-500">*</span>}
-                  </label>
-                  <input
-                    type="tel"
-                    name="mobile"
-                    value={formData.mobile}
-                    onChange={handleChange}
-                    placeholder="10-digit mobile number"
-                    maxLength={10}
-                    style={{
-                      backgroundColor: "var(--theme-background)",
-                      borderColor: errors.mobile ? "#ef4444" : "var(--theme-border)",
-                      color: "var(--theme-text)",
-                    }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-                  />
-                  {errors.mobile && (
-                    <p className="text-red-500 text-[11px] mt-1">{errors.mobile}</p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Email Field */}
-              {fields.email?.enabled && (
-                <div>
-                  <label
-                    style={{ color: "var(--theme-text)" }}
-                    className="block text-xs font-semibold mb-1.5"
-                  >
-                    Email Address {fields.email.required && <span className="text-red-500">*</span>}
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="e.g. rahul@example.com"
-                    style={{
-                      backgroundColor: "var(--theme-background)",
-                      borderColor: errors.email ? "#ef4444" : "var(--theme-border)",
-                      color: "var(--theme-text)",
-                    }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-                  />
-                  {errors.email && (
-                    <p className="text-red-500 text-[11px] mt-1">{errors.email}</p>
-                  )}
-                </div>
-              )}
-
-              {/* Purpose Field */}
-              {fields.purpose?.enabled && (
-                <div>
-                  <label
-                    style={{ color: "var(--theme-text)" }}
-                    className="block text-xs font-semibold mb-1.5"
-                  >
-                    Purpose of Inquiry {fields.purpose.required && <span className="text-red-500">*</span>}
-                  </label>
-                  <select
-                    name="purpose"
-                    value={formData.purpose}
-                    onChange={handleChange}
-                    style={{
-                      backgroundColor: "var(--theme-background)",
-                      borderColor: "var(--theme-border)",
-                      color: "var(--theme-text)",
-                    }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
-                  >
-                    {purposeOptions.map((opt, i) => (
-                      <option key={i} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-
-            {/* Message Field */}
-            {fields.message?.enabled && (
-              <div>
-                <label
-                  style={{ color: "var(--theme-text)" }}
-                  className="block text-xs font-semibold mb-1.5"
+              <div className="pt-1">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-6 py-2.5 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  Message / Special Request {fields.message.required && <span className="text-red-500">*</span>}
-                </label>
-                <textarea
-                  name="message"
-                  value={formData.message}
-                  onChange={handleChange}
-                  rows={4}
-                  placeholder="How can we help you? e.g. Book a table for 4 guests this Sunday at 8 PM..."
-                  style={{
-                    backgroundColor: "var(--theme-background)",
-                    borderColor: errors.message ? "#ef4444" : "var(--theme-border)",
-                    color: "var(--theme-text)",
-                  }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
-                />
-                {errors.message && (
-                  <p className="text-red-500 text-[11px] mt-1">{errors.message}</p>
-                )}
+                  {isSubmitting ? (
+                    <>
+                      <LoaderCircle className="w-4 h-4 animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Submit Inquiry</span>
+                      <Send className="w-3.5 h-3.5" />
+                    </>
+                  )}
+                </button>
               </div>
-            )}
-
-            {/* Submit Button */}
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                style={{
-                  backgroundColor: "var(--theme-primary)",
-                  color: "var(--theme-primary-text)",
-                  boxShadow:
-                    "0 4px 14px 0 color-mix(in srgb, var(--theme-primary) 30%, transparent)",
-                }}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm inline-flex items-center justify-center gap-2 transition-all hover:opacity-90 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? (
-                  <>
-                    <LoaderCircle className="w-4 h-4 animate-spin" />
-                    <span>Submitting...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>Submit Inquiry</span>
-                  </>
-                )}
-              </button>
             </div>
           </form>
         )}

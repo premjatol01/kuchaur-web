@@ -23,20 +23,100 @@ export default function LoginPage() {
   const [isCtaOpen, setIsCtaOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const err = params.get("error");
+    if (typeof window === "undefined") return;
+
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("error");
+    const loggedOut = params.get("loggedOut") === "1";
+
+    const clearLocalSession = () => {
+      localStorage.removeItem("restaurant_token");
+      localStorage.removeItem("restaurant_refresh_token");
+      localStorage.removeItem("restaurant_user");
+    };
+
+    // Restore remembered email & checkbox preference
+    const savedRemember = localStorage.getItem("restaurant_remember") === "true";
+    const savedEmail = localStorage.getItem("restaurant_saved_email");
+    if (savedRemember) {
+      setRememberMe(true);
+      if (savedEmail) setEmail(savedEmail);
+    }
+
+    if (err || loggedOut) {
+      clearLocalSession();
       if (err === "inactive") {
         setError("Your account or restaurant is currently inactive. Please contact administrator.");
       } else if (err === "token_expired") {
-        setError("Your session has expired (12-hour limit reached). Please sign in again.");
+        setError("Your 1-day session has expired. Please sign in again.");
       } else if (err === "session_expired") {
         setError("Your session has expired. Please sign in again.");
       }
+      setCheckingSession(false);
+      return;
     }
+
+    let cancelled = false;
+    const restoreSession = async () => {
+      const localToken = localStorage.getItem("restaurant_token");
+      const localRefresh = localStorage.getItem("restaurant_refresh_token");
+
+      try {
+        const headers = {};
+        if (localToken) headers.Authorization = `Bearer ${localToken}`;
+        if (localRefresh) headers["x-refresh-token"] = localRefresh;
+
+        const res = await fetch(`${getApiUrl()}/auth/session`, {
+          method: "GET",
+          headers,
+          credentials: "include",
+        });
+
+        if (!res.ok) {
+          clearLocalSession();
+          return;
+        }
+
+        const data = await res.json();
+        const session = data?.data;
+        if (cancelled || !data?.success || !session?.token || session?.user?.role !== "restaurant_admin") {
+          clearLocalSession();
+          return;
+        }
+
+        localStorage.setItem("restaurant_token", session.token);
+        localStorage.setItem("restaurant_user", JSON.stringify(session.user));
+        localStorage.setItem("restaurant_remember", session.rememberMe ? "true" : "false");
+        if (session.refreshToken) {
+          localStorage.setItem("restaurant_refresh_token", session.refreshToken);
+        } else {
+          localStorage.removeItem("restaurant_refresh_token");
+        }
+
+        const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || getRuntimeHostOrigin(3002);
+        const queryParams = new URLSearchParams({
+          token: session.token,
+          remember: session.rememberMe ? "1" : "0",
+        });
+        if (session.refreshToken) {
+          queryParams.set("refreshToken", session.refreshToken);
+        }
+        window.location.replace(`${adminUrl}?${queryParams.toString()}`);
+      } catch {
+        // Network issue or no active session: allow manual sign in
+      } finally {
+        if (!cancelled) setCheckingSession(false);
+      }
+    };
+
+    restoreSession();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSubmit = async (e) => {
@@ -50,6 +130,7 @@ export default function LoginPage() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({ email, password, rememberMe, portal: "restaurant_admin" }),
       });
 
@@ -64,10 +145,12 @@ export default function LoginPage() {
         // Store locally on web client
         localStorage.setItem("restaurant_token", data.data.token);
         localStorage.setItem("restaurant_user", JSON.stringify(data.data.user));
-        if (data.data.refreshToken) {
+        if (rememberMe && data.data.refreshToken) {
           localStorage.setItem("restaurant_refresh_token", data.data.refreshToken);
+          localStorage.setItem("restaurant_saved_email", email);
         } else {
           localStorage.removeItem("restaurant_refresh_token");
+          localStorage.removeItem("restaurant_saved_email");
         }
         localStorage.setItem("restaurant_remember", rememberMe ? "true" : "false");
 
@@ -91,6 +174,17 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-[#fffaf5] flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="w-8 h-8 rounded-full border-2 border-[#d9480f] border-t-transparent animate-spin" />
+          <p className="text-sm font-medium text-[#786154]">Checking your session...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#fffaf5] flex">

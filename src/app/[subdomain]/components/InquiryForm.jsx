@@ -153,13 +153,13 @@ export default function InquiryForm({
   const primaryEmail = contactInfo.email || contactInfo.alternateEmail;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
       {/* Left Column: Direct Contact Info on Deep Crimson Background */}
-      <div className="lg:col-span-5 text-white space-y-6 pt-2">
+      <div className="lg:col-span-5 text-white space-y-5 sm:space-y-6 pt-1 sm:pt-2">
         <div>
           <h3
             style={SERIF_FONT}
-            className="text-3xl sm:text-4xl font-bold tracking-tight text-white"
+            className="text-2xl sm:text-4xl font-bold tracking-tight text-white"
           >
             {content?.title || "Contact Us"}
           </h3>
@@ -256,12 +256,12 @@ export default function InquiryForm({
         ) : (
           <form onSubmit={handleSubmit}>
             {/* Card Header */}
-            <div className="px-6 sm:px-8 py-4 border-b border-[#EFE2D2] flex items-center gap-2.5 bg-[#FFFDF9]">
+            <div className="px-4 sm:px-8 py-3.5 sm:py-4 border-b border-[#EFE2D2] flex items-center gap-2.5 bg-[#FFFDF9]">
               <MessageSquare className="w-4 h-4 text-[#8B1D1D]" />
-              <h4 className="text-base font-bold text-[#2B1B17]">Send a Message</h4>
+              <h4 className="text-sm sm:text-base font-bold text-[#2B1B17]">Send a Message</h4>
             </div>
 
-            <div className="p-6 sm:p-8 space-y-4">
+            <div className="p-4 sm:p-8 space-y-3.5 sm:space-y-4">
               {serverError && (
                 <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs">
                   {serverError}
@@ -384,7 +384,7 @@ export default function InquiryForm({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3 sm:py-2.5 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>

@@ -82,15 +82,15 @@ export default function PopularMenuSection({
   return (
     <section
       id="menu"
-      className="py-16 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]"
+      className="py-12 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* Top Active Category Title + Count Pill */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
+          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
             <h3
               style={SERIF_FONT}
-              className="text-3xl sm:text-4xl font-bold tracking-tight text-[#2B1B17]"
+              className="text-2xl sm:text-4xl font-bold tracking-tight text-[#2B1B17]"
             >
               {activeHeading}
             </h3>
@@ -106,21 +106,26 @@ export default function PopularMenuSection({
           )}
         </div>
 
-        {/* 2-Column Split: Explore by Category Sidebar + Dish Cards Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-          {/* Left Sidebar: Explore by Category (Clean borderless card with category images) */}
+        {/* Responsive Split: Horizontal Category Scroller on Mobile/Tablet -> Vertical Sidebar on Desktop */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 items-start">
+          {/* Category Selector */}
           {validCategories.length > 0 && (
-            <div className="lg:col-span-4 bg-white rounded-2xl p-5 shadow-[0_6px_28px_rgba(43,27,23,0.06)]">
-              <div className="mb-4 pb-3 border-b border-[#F4E9DC]">
-                <h4 className="text-base font-bold text-[#2B1B17]">
-                  Explore by Category
-                </h4>
-                <p className="text-xs text-[#6E554B] mt-0.5">
-                  Discover your favourite dishes.
-                </p>
+            <div className="lg:col-span-4 bg-white rounded-2xl p-3.5 sm:p-5 shadow-[0_6px_28px_rgba(43,27,23,0.06)]">
+              <div className="mb-3 sm:mb-4 pb-2.5 sm:pb-3 border-b border-[#F4E9DC] flex items-center justify-between gap-2 lg:block">
+                <div>
+                  <h4 className="text-sm sm:text-base font-bold text-[#2B1B17]">
+                    Explore by Category
+                  </h4>
+                  <p className="text-[11px] sm:text-xs text-[#6E554B] mt-0.5">
+                    Discover your favourite dishes.
+                  </p>
+                </div>
+                <span className="lg:hidden text-[10px] font-semibold uppercase tracking-wider text-[#8C6D62] shrink-0">
+                  Swipe →
+                </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="flex lg:flex-col gap-2 overflow-x-auto pb-1.5 lg:pb-0 lg:overflow-visible snap-x snap-mandatory lg:space-y-2 lg:gap-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {validCategories.map((category) => {
                   const catId = category._id || category.id;
                   const isActive =
@@ -137,14 +142,14 @@ export default function PopularMenuSection({
                       key={catId}
                       type="button"
                       onClick={() => setActiveCategoryId(catId)}
-                      className={`group w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-300 cursor-pointer ${
+                      className={`group shrink-0 lg:shrink lg:w-full snap-start flex items-center justify-between gap-2.5 sm:gap-3 px-3 py-2 sm:py-2.5 rounded-xl text-left transition-all duration-300 cursor-pointer ${
                         isActive
-                          ? "bg-[#FDF5EA] text-[#2B1B17] font-bold shadow-xs ring-2 ring-[#8B1D1D]/70 translate-x-0.5"
-                          : "bg-[#FFFDF9] text-[#4E3A32] hover:bg-[#FDF5EA]/70 hover:translate-x-1 font-medium"
+                          ? "bg-[#FDF5EA] text-[#2B1B17] font-bold shadow-xs ring-2 ring-[#8B1D1D]/70 lg:translate-x-0.5"
+                          : "bg-[#FFFDF9] text-[#4E3A32] hover:bg-[#FDF5EA]/70 lg:hover:translate-x-1 font-medium"
                       }`}
                     >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <span className="w-8 h-8 rounded-lg overflow-hidden bg-[#F6E8D8] flex items-center justify-center shrink-0">
+                      <span className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg overflow-hidden bg-[#F6E8D8] flex items-center justify-center shrink-0">
                           {catImageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -154,18 +159,18 @@ export default function PopularMenuSection({
                             />
                           ) : (
                             <UtensilsCrossed
-                              className={`w-4 h-4 ${
+                              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
                                 isActive ? "text-[#8B1D1D]" : "text-[#8C6D62]"
                               }`}
                             />
                           )}
                         </span>
-                        <span className="text-xs sm:text-sm truncate">
+                        <span className="text-xs sm:text-sm whitespace-nowrap lg:whitespace-normal lg:truncate">
                           {category.name}
                         </span>
                       </span>
                       <span
-                        className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 transition-colors ${
+                        className={`text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-full shrink-0 transition-colors ${
                           isActive
                             ? "bg-[#8B1D1D] text-white"
                             : "bg-[#F6E8D8]/70 text-[#6E554B]"
@@ -189,7 +194,7 @@ export default function PopularMenuSection({
             {displayItems && displayItems.length > 0 ? (
               <div
                 key={activeCategoryId || "all"}
-                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"
+                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4"
               >
                 {displayItems.map((item) => {
                   const imageUrl = resolveImageUrl(item.image);
@@ -197,10 +202,10 @@ export default function PopularMenuSection({
                   return (
                     <div
                       key={item._id || item.id}
-                      className="group bg-white rounded-2xl p-3 flex items-center gap-3.5 shadow-[0_4px_20px_rgba(43,27,23,0.06)] hover:shadow-[0_12px_28px_rgba(139,29,29,0.14)] hover:-translate-y-1 transition-all duration-300"
+                      className="group bg-white rounded-2xl p-3 flex items-center gap-3 sm:gap-3.5 shadow-[0_4px_20px_rgba(43,27,23,0.06)] hover:shadow-[0_12px_28px_rgba(139,29,29,0.14)] hover:-translate-y-1 transition-all duration-300"
                     >
                       {/* Square Rounded Thumbnail */}
-                      <div className="relative w-18 h-16 rounded-xl overflow-hidden bg-[#FDF5EA] shrink-0 flex items-center justify-center">
+                      <div className="relative w-16 h-16 sm:w-18 sm:h-16 rounded-xl overflow-hidden bg-[#FDF5EA] shrink-0 flex items-center justify-center">
                         {imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img

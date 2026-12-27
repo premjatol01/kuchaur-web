@@ -89,8 +89,12 @@ export default function PublicMapView({
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || restaurantName || "")}`;
 
   return (
-    <div className="rounded-2xl border border-[#E8D6C3] bg-white overflow-hidden shadow-md">
-      <div className="relative" style={{ height: compact ? "340px" : "360px", width: "100%" }}>
+    <div className="isolate relative z-0 rounded-2xl border border-[#E8D6C3] bg-white overflow-hidden shadow-md">
+      <div
+        className={`relative w-full ${
+          compact ? "h-[250px] sm:h-[340px]" : "h-[270px] sm:h-[360px]"
+        }`}
+      >
         {!mapLoaded && (
           <div className="absolute inset-0 bg-[#FDF5EA] flex items-center justify-center text-xs text-[#6E554B]">
             Loading interactive map...

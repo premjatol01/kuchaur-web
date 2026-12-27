@@ -325,12 +325,12 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
   ].filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-[#FDF5EA] text-[#2B1B17] font-sans antialiased flex flex-col">
+    <div className="min-h-screen overflow-x-clip bg-[#FDF5EA] text-[#2B1B17] font-sans antialiased flex flex-col">
       {/* Preview Mode Banner */}
       {preview && (
-        <div className="sticky top-0 z-50 bg-[#9E1F1F] text-white text-center text-xs font-semibold py-2 px-4 flex items-center justify-center gap-2 border-b border-white/15">
-          <span className="w-2 h-2 rounded-full bg-amber-300 animate-pulse" />
-          Preview Mode — These are your unpublished draft changes. Publish to make them live.
+        <div className="sticky top-0 z-50 bg-[#9E1F1F] text-white text-center text-[11px] sm:text-xs font-semibold py-2 px-3 sm:px-4 flex items-center justify-center gap-2 border-b border-white/15">
+          <span className="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0" />
+          <span>Preview Mode — These are your unpublished draft changes. Publish to make them live.</span>
         </div>
       )}
 
@@ -348,7 +348,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
       {isSectionEnabled("hero") && (
         <section
           id="hero"
-          className="relative overflow-hidden bg-[#1D0505] text-white min-h-[100svh] flex items-center pt-20 pb-16"
+          className="relative overflow-hidden bg-[#1D0505] text-white min-h-[100svh] flex items-center pt-24 pb-14 sm:pb-16"
         >
           {heroCover && (
             <div className="absolute inset-0 z-0">
@@ -361,7 +361,14 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
             </div>
           )}
           <div
-            className="absolute inset-0 z-0"
+            className="absolute inset-0 z-0 sm:hidden"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(22, 4, 4, 0.72) 0%, rgba(29, 5, 5, 0.78) 55%, rgba(22, 4, 4, 0.92) 100%)",
+            }}
+          />
+          <div
+            className="hidden sm:block absolute inset-0 z-0"
             style={{
               background:
                 "linear-gradient(90deg, rgba(22, 4, 4, 0.90) 0%, rgba(29, 5, 5, 0.70) 52%, rgba(29, 5, 5, 0.30) 100%)",
@@ -369,10 +376,17 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
           />
 
           <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full relative z-10 flex items-center justify-between gap-8">
-            <div className="max-w-xl space-y-5">
+            <div className="max-w-xl space-y-4 sm:space-y-5 w-full">
+              {establishmentYear && (
+                <div className="inline-flex lg:hidden items-center gap-2 px-3 py-1 rounded-full border border-white/25 bg-black/35 text-[10px] font-semibold uppercase tracking-widest text-white/85">
+                  <span>Est. {establishmentYear}</span>
+                  {displayCity && <span>• {displayCity}</span>}
+                </div>
+              )}
+
               <h2
                 style={SERIF_FONT}
-                className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-white"
+                className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] text-white"
               >
                 {heroHeading}
               </h2>
@@ -381,11 +395,11 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                 {heroDescription}
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                 {isSectionEnabled("menu") && (
                   <a
                     href="#menu"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs sm:text-sm transition-all duration-300 shadow-lg hover:-translate-y-0.5"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs sm:text-sm transition-all duration-300 shadow-lg hover:-translate-y-0.5"
                   >
                     <span>{heroButtonText || "View Menu"}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -396,7 +410,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                     href={whatsappUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-white/40 bg-black/25 hover:bg-white/10 text-white text-xs sm:text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-white/40 bg-black/25 hover:bg-white/10 text-white text-xs sm:text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5"
                   >
                     <span>WhatsApp Us</span>
                     <MessageCircle className="w-4 h-4" />
@@ -422,18 +436,18 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
 
       {/* ───────────────── 2. ABOUT SECTION (Horizontal Image, No Border, Dynamic Button, No Feature Chips) ───────────────── */}
       {isSectionEnabled("about") && (
-        <section id="about" className="py-16 sm:py-24 bg-[#FDF5EA] text-[#2B1B17]">
+        <section id="about" className="py-12 sm:py-20 lg:py-24 bg-[#FDF5EA] text-[#2B1B17]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div
               className={`grid grid-cols-1 ${
                 aboutImage ? "lg:grid-cols-12" : "max-w-3xl"
-              } gap-10 lg:gap-14 items-center`}
+              } gap-8 sm:gap-10 lg:gap-14 items-center`}
             >
               {aboutImage && (
                 <div className="lg:col-span-6 relative flex justify-center">
                   <div className="group relative w-full">
-                    <div className="absolute -inset-3 rounded-3xl bg-[#F3DCC4] -rotate-2 transition-transform duration-500 ease-out group-hover:-rotate-1" />
-                    <div className="relative aspect-[16/10] w-full rounded-3xl overflow-hidden shadow-[0_18px_40px_rgba(43,27,23,0.16)]">
+                    <div className="absolute -inset-2 sm:-inset-3 rounded-2xl sm:rounded-3xl bg-[#F3DCC4] -rotate-2 transition-transform duration-500 ease-out group-hover:-rotate-1" />
+                    <div className="relative aspect-[16/10] w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-[0_18px_40px_rgba(43,27,23,0.16)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={resolveMediaUrl(aboutImage)}
@@ -445,10 +459,10 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                 </div>
               )}
 
-              <div className={aboutImage ? "lg:col-span-6 space-y-5" : "space-y-5"}>
+              <div className={aboutImage ? "lg:col-span-6 space-y-4 sm:space-y-5" : "space-y-4 sm:space-y-5"}>
                 <h3
                   style={SERIF_FONT}
-                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#2B1B17]"
+                  className="text-2xl sm:text-4xl font-bold tracking-tight text-[#2B1B17]"
                 >
                   {aboutTitle}
                 </h3>
@@ -464,7 +478,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                       href={aboutButtonUrl}
                       target={aboutButtonIsExternal ? "_blank" : undefined}
                       rel={aboutButtonIsExternal ? "noopener noreferrer" : undefined}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white text-xs sm:text-sm font-semibold shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white text-xs sm:text-sm font-semibold shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
                     >
                       <span>{aboutButtonText}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -481,7 +495,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
       {isSectionEnabled("offers") && (
         <section
           id="offers"
-          className="py-16 sm:py-20 bg-[#8B1D1D] text-white relative overflow-hidden"
+          className="py-12 sm:py-20 bg-[#8B1D1D] text-white relative overflow-hidden"
         >
           {/* Decorative background curves */}
           <svg
@@ -505,10 +519,10 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
           </svg>
 
           <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
-            <div className="mb-8">
+            <div className="mb-6 sm:mb-8">
               <h3
                 style={SERIF_FONT}
-                className="text-3xl sm:text-4xl font-bold tracking-tight text-white"
+                className="text-2xl sm:text-4xl font-bold tracking-tight text-white"
               >
                 {offersSection?.content?.title || "Special Offers"}
               </h3>
@@ -519,7 +533,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
             </div>
 
             {activeOffers && activeOffers.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {activeOffers.map((offer) => {
                   const isPct = offer.benefit?.type === "percentage";
                   const benefitLabel = isPct
@@ -531,7 +545,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                   return (
                     <div
                       key={offer._id}
-                      className="group bg-white text-[#2B1B17] rounded-2xl p-5 shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-4 relative overflow-hidden"
+                      className="group bg-white text-[#2B1B17] rounded-2xl p-4 sm:p-5 shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-3.5 sm:gap-4 relative overflow-hidden"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#FBE9E7] text-[#8B1D1D]">
@@ -571,7 +585,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                         )}
                       </div>
 
-                      <div className="pt-2.5 border-t border-[#F2E6D8] flex items-center justify-between gap-2">
+                      <div className="pt-2.5 border-t border-[#F2E6D8] flex flex-wrap items-center justify-between gap-2">
                         {offer.code ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#6E554B]">
                             <span>Use Code:</span>
@@ -644,15 +658,15 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
 
       {/* ───────────────── 7. FIND US / MAP & LOCATION ───────────────── */}
       {isSectionEnabled("map") && (
-        <section id="map" className="py-16 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]">
+        <section id="map" className="py-12 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8 lg:gap-10 items-center">
               {/* Left Column: Location Details & Actions */}
-              <div className="lg:col-span-5 space-y-5">
+              <div className="lg:col-span-5 space-y-4 sm:space-y-5">
                 <div>
                   <h3
                     style={SERIF_FONT}
-                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#2B1B17]"
+                    className="text-2xl sm:text-4xl font-bold tracking-tight text-[#2B1B17]"
                   >
                     {mapSection?.content?.title && mapSection.content.title !== "Find Us"
                       ? mapSection.content.title
@@ -665,11 +679,11 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                 </div>
 
                 {displayAddress && (
-                  <div className="bg-white rounded-xl border border-[#E8D6C3] p-4 flex items-start gap-3 shadow-xs">
+                  <div className="bg-white rounded-xl border border-[#E8D6C3] p-3.5 sm:p-4 flex items-start gap-3 shadow-xs">
                     <div className="w-9 h-9 rounded-lg bg-[#FDF5EA] text-[#8B1D1D] flex items-center justify-center shrink-0">
                       <MapPin className="w-4 h-4" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs font-bold text-[#2B1B17]">{name}</p>
                       <p className="text-xs text-[#6E554B] mt-0.5 leading-relaxed">
                         {displayAddress}
@@ -678,13 +692,13 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                   {mapSection?.content?.showDirections !== false && (
                     <a
                       href={directionsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white text-xs sm:text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 shadow-sm"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#9E1F1F] hover:bg-[#821818] text-white text-xs sm:text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 shadow-sm"
                     >
                       <span>Get Directions</span>
                       <Navigation className="w-3.5 h-3.5" />
@@ -694,7 +708,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                   {primaryPhone && (
                     <a
                       href={`tel:${primaryPhone.replace(/[^0-9+]/g, "")}`}
-                      className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-[#E8D6C3] hover:border-[#8B1D1D]/50 transition-colors shadow-xs"
+                      className="w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2.5 px-4 py-2.5 sm:py-2 rounded-xl bg-white border border-[#E8D6C3] hover:border-[#8B1D1D]/50 transition-colors shadow-xs"
                     >
                       <Phone className="w-4 h-4 text-[#8B1D1D] shrink-0" />
                       <div className="text-left">
@@ -728,13 +742,13 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
 
       {/* ───────────────── 8. CONTACT / INQUIRY SECTION (With Static Bottom-Left Illustration) ───────────────── */}
       {isSectionEnabled("inquiry") && (
-        <section id="inquiry" className="relative overflow-hidden py-16 sm:py-20 bg-[#8B1D1D]">
+        <section id="inquiry" className="relative overflow-hidden py-12 sm:py-20 bg-[#8B1D1D]">
           {/* Static Bottom-Left Corner Decorative Botanical / Cafe Line Art */}
           <svg
             aria-hidden="true"
             viewBox="0 0 280 220"
             fill="none"
-            className="pointer-events-none absolute bottom-0 left-0 w-52 sm:w-64 opacity-20 text-[#FFD9C2]"
+            className="pointer-events-none absolute bottom-0 left-0 w-40 sm:w-64 opacity-15 sm:opacity-20 text-[#FFD9C2]"
           >
             <path
               d="M18 220 C22 155 48 118 96 92 C74 134 52 178 24 220 Z"
@@ -784,7 +798,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
       {isSectionEnabled("hours") && (
         <section
           id="hours"
-          className="relative overflow-hidden py-16 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]"
+          className="relative overflow-hidden py-12 sm:py-20 bg-[#FDF5EA] text-[#2B1B17]"
         >
           {/* Static Bottom-Left Corner Cafe Storefront Illustration */}
           <svg
@@ -818,12 +832,12 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
           </svg>
 
           <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-start">
               {/* Left Heading */}
-              <div className="lg:col-span-4 space-y-3 lg:pb-44">
+              <div className="lg:col-span-4 space-y-2.5 sm:space-y-3 lg:pb-44">
                 <h3
                   style={SERIF_FONT}
-                  className="text-3xl sm:text-4xl font-bold tracking-tight leading-[1.08] text-[#2B1B17]"
+                  className="text-2xl sm:text-4xl font-bold tracking-tight leading-[1.08] text-[#2B1B17]"
                 >
                   {(hoursSection?.content?.title || hoursSection?.title || "Opening Hours").includes(
                     " "
@@ -833,7 +847,7 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                         .split(" ")
                         .slice(0, -1)
                         .join(" ")}
-                      <br />
+                      <br className="hidden lg:inline" />{" "}
                       {(hoursSection?.content?.title || hoursSection?.title || "Opening Hours")
                         .split(" ")
                         .slice(-1)[0]}
@@ -842,15 +856,15 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                     hoursSection?.content?.title || hoursSection?.title || "Opening Hours"
                   )}
                 </h3>
-                <p className="text-xs sm:text-sm text-[#5E463D] leading-relaxed max-w-xs">
+                <p className="text-xs sm:text-sm text-[#5E463D] leading-relaxed max-w-md lg:max-w-xs">
                   {hoursSection?.content?.description ||
                     hoursSection?.description ||
                     "Check our daily timings and plan your dine-in, takeaway or delivery."}
                 </p>
               </div>
 
-              {/* Right 7-Day Schedule Box (Exact PDF Layout) */}
-              <div className="lg:col-span-8 bg-[#FFF9F2] border border-[#DEC9B3] rounded-2xl p-3 sm:p-4 shadow-xs space-y-2">
+              {/* Right 7-Day Schedule Box (Exact PDF Layout, Mobile-Friendly Wrap) */}
+              <div className="lg:col-span-8 bg-[#FFF9F2] border border-[#DEC9B3] rounded-2xl p-2.5 sm:p-4 shadow-xs space-y-2">
                 {resolvedHours.map((slot, index) => {
                   const firstSlot = slot.slots?.[0];
                   const timeText =
@@ -863,13 +877,13 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                   return (
                     <div
                       key={index}
-                      className={`rounded-xl border px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3 transition-colors ${
+                      className={`rounded-xl border px-3 sm:px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 transition-colors ${
                         slot.isOpen
                           ? "bg-white border-[#E5D3C0]"
                           : "bg-[#FBF0E2] border-[#E5D3C0]/80"
                       }`}
                     >
-                      <div className="flex items-center gap-3 min-w-[105px] sm:min-w-[130px]">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-[105px] sm:min-w-[130px] order-1">
                         <span className="w-7 h-7 rounded-lg bg-[#FDF5EA] border border-[#E8D6C3] flex items-center justify-center text-[#8B1D1D] shrink-0">
                           <Calendar className="w-3.5 h-3.5" />
                         </span>
@@ -878,13 +892,13 @@ export default async function RestaurantPortfolioPage({ params, searchParams }) 
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#4E3A32]">
+                      <div className="w-full sm:w-auto pl-9 sm:pl-0 flex items-center gap-2 text-xs sm:text-sm font-medium text-[#4E3A32] order-3 sm:order-2">
                         <Clock className="w-3.5 h-3.5 text-[#8C6D62] shrink-0" />
                         <span>{timeText}</span>
                       </div>
 
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 order-2 sm:order-3 ${
                           slot.isOpen
                             ? "bg-[#E9F7EC] text-[#1D7A38] border border-[#BCE3C5]"
                             : "bg-[#9E1F1F] text-white border border-[#821818]"

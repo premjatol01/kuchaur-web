@@ -71,28 +71,28 @@ export default function PublicReviewsSection({
   return (
     <section
       id="reviews"
-      className="py-16 sm:py-20 bg-[#F9EFE2] border-t border-[#E8D6C3] text-[#2B1B17]"
+      className="py-12 sm:py-20 bg-[#F9EFE2] border-t border-[#E8D6C3] text-[#2B1B17]"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* Section Header + Aggregate Rating + Beautiful Google Review Button */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-8 sm:mb-10">
           <div>
             <h3
               style={SERIF_FONT}
-              className="text-3xl sm:text-4xl font-bold tracking-tight text-[#2B1B17]"
+              className="text-2xl sm:text-4xl font-bold tracking-tight text-[#2B1B17]"
             >
               {title}
             </h3>
             {description && (
-              <p className="text-xs sm:text-sm text-[#6E554B] mt-2 max-w-xl">
+              <p className="text-xs sm:text-sm text-[#6E554B] mt-1.5 sm:mt-2 max-w-xl">
                 {description}
               </p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 shrink-0">
             {reviews.length > 0 && (
-              <div className="px-4 py-3 rounded-2xl bg-white border border-[#E8D6C3] shadow-xs flex items-center gap-3.5">
+              <div className="px-4 py-3 rounded-2xl bg-white border border-[#E8D6C3] shadow-xs flex items-center justify-center sm:justify-start gap-3.5">
                 <span className="text-2xl sm:text-3xl font-black leading-none text-[#2B1B17]">
                   {averageRating}
                 </span>
@@ -122,7 +122,7 @@ export default function PublicReviewsSection({
                 href={resolvedGoogleLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group relative inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#8B1D1D] via-[#9E1F1F] to-[#B42828] text-white shadow-[0_10px_28px_-6px_rgba(139,29,29,0.55)] hover:shadow-[0_16px_34px_-6px_rgba(139,29,29,0.7)] hover:-translate-y-0.5 transition-all duration-300"
+                className="group relative inline-flex items-center justify-center sm:justify-start gap-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#8B1D1D] via-[#9E1F1F] to-[#B42828] text-white shadow-[0_10px_28px_-6px_rgba(139,29,29,0.55)] hover:shadow-[0_16px_34px_-6px_rgba(139,29,29,0.7)] hover:-translate-y-0.5 transition-all duration-300"
               >
                 <span className="w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-xs shrink-0 transition-transform duration-300 group-hover:scale-105">
                   <GoogleGIcon className="w-4 h-4" />
@@ -148,7 +148,7 @@ export default function PublicReviewsSection({
 
         {/* Reviews Cards Grid */}
         {reviews && reviews.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {reviews.map((r, idx) => {
               const displayName = r.name || r.customerName || "Diner Guest";
               const initials =
@@ -162,7 +162,7 @@ export default function PublicReviewsSection({
               return (
                 <div
                   key={r.id || r._id || idx}
-                  className="bg-white p-5 rounded-2xl border border-[#E8D6C3] shadow-xs flex flex-col justify-between transition-all duration-300 hover:shadow-md hover:-translate-y-1"
+                  className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E8D6C3] shadow-xs flex flex-col justify-between transition-all duration-300 hover:shadow-md hover:-translate-y-1"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">

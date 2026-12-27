@@ -166,7 +166,7 @@ export default function PublicFooter({
         aria-hidden="true"
         viewBox="0 0 320 140"
         fill="none"
-        className="pointer-events-none absolute bottom-0 left-0 w-56 sm:w-72 opacity-20 text-[#E5A978]"
+        className="pointer-events-none absolute bottom-0 left-0 w-44 sm:w-72 opacity-15 sm:opacity-20 text-[#E5A978]"
       >
         {/* Awning & Cafe Front Silhouette */}
         <path
@@ -196,9 +196,9 @@ export default function PublicFooter({
         />
       </svg>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-8 relative z-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-8 sm:pt-14 relative z-10">
         {/* Top 3 Columns */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10 items-start">
           {/* Column 1: Brand & Description */}
           <div className="space-y-3.5">
             <div className="flex items-center gap-3">
@@ -257,7 +257,7 @@ export default function PublicFooter({
         </div>
 
         {/* Bottom Legal & Socials Bar */}
-        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#CBB2A6]">
+        <div className="mt-10 sm:mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-xs text-[#CBB2A6]">
           <p>
             &copy; {new Date().getFullYear()} {title}. All rights reserved. Powered by{" "}
             <Link href="/" className="text-white font-semibold hover:underline">
@@ -266,7 +266,7 @@ export default function PublicFooter({
             .
           </p>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4">
             {hasInquiry && (
               <a href="#inquiry" className="hover:text-white transition-colors">
                 Contact Us

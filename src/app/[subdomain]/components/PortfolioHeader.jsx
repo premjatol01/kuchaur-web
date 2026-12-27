@@ -39,23 +39,23 @@ export default function PortfolioHeader({
   return (
     <header
       className={`sticky top-0 z-40 -mb-16 transition-all duration-300 text-white ${
-        overHero
+        overHero && !mobileOpen
           ? "bg-transparent border-b border-transparent"
           : "bg-[#1D0505]/95 backdrop-blur-md border-b border-white/10 shadow-lg"
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2.5 sm:gap-4">
         {/* Brand */}
-        <a href="#hero" className="flex items-center gap-3 min-w-0">
+        <a href="#hero" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {logoSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={logoSrc}
               alt={name}
-              className="w-9 h-9 rounded-full object-cover border border-white/30 shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-white/30 shrink-0"
             />
           ) : (
-            <div className="w-9 h-9 rounded-full bg-[#9E1F1F] border border-white/25 flex items-center justify-center text-white font-bold text-xs shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#9E1F1F] border border-white/25 flex items-center justify-center text-white font-bold text-xs shrink-0">
               <Utensils className="w-4 h-4" />
             </div>
           )}
@@ -64,7 +64,7 @@ export default function PortfolioHeader({
               {name}
             </h1>
             {subCaption && (
-              <p className="text-[10px] tracking-widest uppercase text-white/75 truncate">
+              <p className="text-[9px] sm:text-[10px] tracking-widest uppercase text-white/75 truncate">
                 {subCaption}
               </p>
             )}
@@ -77,7 +77,7 @@ export default function PortfolioHeader({
             <a
               key={link.href}
               href={link.href}
-              className="hover:text-white transition-colors"
+              className="hover:text-white transition-colors whitespace-nowrap"
             >
               {link.label}
             </a>
@@ -85,16 +85,17 @@ export default function PortfolioHeader({
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <BackToMenuButton subdomain={subdomain} />
           {whatsappUrl && (
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs transition-all shadow-sm"
+              aria-label="Chat on WhatsApp"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#9E1F1F] hover:bg-[#821818] text-white font-semibold text-xs transition-all shadow-sm"
             >
-              <MessageCircle className="w-3.5 h-3.5" />
+              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">WhatsApp</span>
             </a>
           )}
@@ -104,6 +105,7 @@ export default function PortfolioHeader({
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="Toggle navigation"
+              aria-expanded={mobileOpen}
               className="md:hidden p-2 rounded-lg text-white hover:bg-white/10 transition-colors cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -114,18 +116,30 @@ export default function PortfolioHeader({
 
       {/* Mobile Dropdown Nav */}
       {mobileOpen && navLinks.length > 0 && (
-        <div className="md:hidden bg-[#1D0505]/95 backdrop-blur-md border-t border-white/10 px-4 py-3 flex flex-col gap-2">
+        <nav className="md:hidden bg-[#1D0505]/98 backdrop-blur-md border-t border-white/10 px-4 py-3 flex flex-col gap-1 max-h-[70vh] overflow-y-auto shadow-2xl">
           {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
               onClick={() => setMobileOpen(false)}
-              className="py-2 px-3 rounded-lg text-xs font-semibold uppercase tracking-wider text-white/85 hover:text-white hover:bg-white/10 transition-colors"
+              className="py-2.5 px-3 rounded-lg text-xs font-semibold uppercase tracking-wider text-white/90 hover:text-white hover:bg-white/10 active:bg-white/15 transition-colors"
             >
               {link.label}
             </a>
           ))}
-        </div>
+          {whatsappUrl && (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setMobileOpen(false)}
+              className="sm:hidden mt-1.5 py-2.5 px-3 rounded-lg bg-[#9E1F1F] text-white text-xs font-semibold flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Chat on WhatsApp</span>
+            </a>
+          )}
+        </nav>
       )}
     </header>
   );

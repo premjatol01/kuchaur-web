@@ -1,13 +1,12 @@
 "use client";
 
 import React from "react";
-import { Home, Utensils, Tag, CreditCard } from "lucide-react";
+import { UtensilsCrossed, Armchair, Heart, LayoutGrid, TicketPercent } from "lucide-react";
 import { useMenuOrder } from "@/store/menuOrderStore";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
 
 export default function Footer() {
-  const { activeTab, setActiveTab, offers } = useMenuOrder();
+  const { activeTab, setActiveTab, offers, favorites } = useMenuOrder();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -15,61 +14,67 @@ export default function Footer() {
   const hasOffers = Array.isArray(offers) && offers.length > 0;
 
   const currentNavItems = [
-    { name: "Home", icon: Home },
-    { name: "Menu", icon: Utensils },
-    ...(hasOffers ? [{ name: "Offers", icon: Tag }] : []),
-    { name: "Table", icon: CreditCard },
+    { id: "Menu", label: "Menu", icon: UtensilsCrossed },
+    { id: "Table", label: "Table", icon: Armchair },
+    { id: "Favorites", label: "Favorites", icon: Heart, badge: favorites?.length || 0 },
+    { id: "Categories", label: "Categories", icon: LayoutGrid },
+    ...(hasOffers ? [{ id: "Offers", label: "Offers", icon: TicketPercent }] : []),
   ];
 
-  const handleTabClick = (name) => {
-    // Update store immediately for instant UI response
-    setActiveTab(name);
-    // Push the new URL so refresh / back-button works
-    const newParams = new URLSearchParams(searchParams.toString());
-    newParams.set("tab", name.toLowerCase());
-    router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
+  const handleTabClick = (tabId) => {
+    setActiveTab(tabId);
+    if (pathname) {
+      const newParams = new URLSearchParams(searchParams?.toString() || "");
+      newParams.set("tab", tabId.toLowerCase());
+      router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
+    }
   };
 
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto bg-surface/95 backdrop-blur-xl border-t border-border-light pb-safe">
-      <div className="relative flex items-center justify-around max-w-md mx-auto px-2 h-[64px]">
+    <footer className="fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto border-t border-border bg-white/95 backdrop-blur-lg pb-safe">
+      <nav
+        className={`grid ${hasOffers ? "grid-cols-5" : "grid-cols-4"} px-1 pt-1.5 pb-2`}
+        aria-label="Main navigation"
+      >
         {currentNavItems.map((item) => {
-          const isActive = activeTab === item.name;
+          const isActive =
+            activeTab === item.id ||
+            (activeTab === "Home" && item.id === "Menu");
           const Icon = item.icon;
 
           return (
             <button
-              key={item.name}
-              onClick={() => handleTabClick(item.name)}
-              aria-label={item.name}
-              className="relative flex flex-col items-center justify-center gap-1 w-16 h-full"
+              key={item.id}
+              type="button"
+              onClick={() => handleTabClick(item.id)}
+              aria-label={item.label}
+              className={`relative flex flex-col items-center gap-1 rounded-xl py-1.5 transition-colors active:scale-95 ${
+                isActive ? "text-primary" : "text-text-muted hover:text-text-primary"
+              }`}
             >
-              {isActive && (
-                <motion.span
-                  layoutId="activeTabBar"
-                  className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full bg-primary"
-                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
+              <div className="relative">
+                <Icon
+                  size={20}
+                  strokeWidth={isActive ? 2.2 : 1.9}
+                  fill={item.id === "Favorites" && isActive ? "currentColor" : "none"}
                 />
-              )}
-
-              <Icon
-                size={20}
-                strokeWidth={isActive ? 2.5 : 2}
-                className={`transition-colors duration-200 ${
-                  isActive ? "text-primary" : "text-text-muted"
-                }`}
-              />
+                {item.badge > 0 && (
+                  <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
+                    {item.badge}
+                  </span>
+                )}
+              </div>
               <span
-                className={`text-[10px] font-semibold transition-colors duration-200 ${
-                  isActive ? "text-primary" : "text-text-muted"
+                className={`text-[9.5px] leading-none ${
+                  isActive ? "font-bold" : "font-semibold"
                 }`}
               >
-                {item.name}
+                {item.label}
               </span>
             </button>
           );
         })}
-      </div>
+      </nav>
     </footer>
   );
-}
+}

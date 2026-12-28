@@ -26,6 +26,7 @@ import { formatTableName } from "@/utils/formatTableName";
 
 function OrderItem({ item, onIncrement, onDecrement, onRemove }) {
   const itemKey = item.cartKey || item.id;
+  const isNonVeg = String(item.foodType || "").toLowerCase().includes("non");
 
   return (
     <motion.div
@@ -33,68 +34,64 @@ function OrderItem({ item, onIncrement, onDecrement, onRemove }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -20 }}
-      className="bg-surface rounded-2xl p-3 border border-border-light shadow-sm flex items-start gap-3"
+      className="bg-white rounded-2xl p-3 border border-border shadow-2xs flex items-center justify-between gap-2.5"
     >
-      <div className="w-16 h-16 rounded-xl bg-surface-soft flex items-center justify-center flex-shrink-0 overflow-hidden border border-border-light">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={item.imageUrl}
           alt={item.title}
-          className="w-full h-full object-cover"
+          className="h-12 w-12 rounded-xl object-cover bg-primary-light shrink-0 border border-stone-100"
         />
-      </div>
 
-      <div className="flex-1 min-w-0">
-        <div className="flex justify-between items-start gap-2">
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-text-primary line-clamp-1">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className={isNonVeg ? "nonveg-badge" : "veg-badge"} />
+            <h3 className="font-display text-xs font-bold text-text-primary line-clamp-1">
               {item.title}
             </h3>
-            {item.variantName && (
-              <span className="inline-block mt-0.5 px-2 py-0.5 text-[10px] font-semibold bg-primary/10 text-primary rounded-md">
-                Portion: {item.variantName}
-              </span>
-            )}
           </div>
-          <span className="text-sm font-bold text-text-primary shrink-0">
-            ₹{item.price * item.quantity}
-          </span>
+          <p className="text-[11px] text-text-muted mt-0.5">
+            {item.variantName ? `${item.variantName} · ` : ""}₹{item.price} × {item.quantity}
+          </p>
         </div>
-        <p className="text-[11px] text-text-muted mt-0.5">
-          ₹{item.price} each
-        </p>
+      </div>
 
-        <div className="mt-2.5 flex items-center justify-between">
-          <div className="flex items-center border border-border rounded-full overflow-hidden bg-surface">
-            <button
-              type="button"
-              onClick={() => onDecrement(itemKey)}
-              aria-label="Decrease quantity"
-              className="w-8 h-8 flex items-center justify-center text-text-secondary hover:bg-surface-soft active:scale-90 transition-all"
-            >
-              <Minus size={13} strokeWidth={2.5} />
-            </button>
-            <span className="w-7 text-center text-sm font-bold text-text-primary">
-              {item.quantity}
-            </span>
-            <button
-              type="button"
-              onClick={() => onIncrement(item)}
-              aria-label="Increase quantity"
-              className="w-8 h-8 flex items-center justify-center text-text-secondary hover:bg-surface-soft active:scale-90 transition-all"
-            >
-              <Plus size={13} strokeWidth={2.5} />
-            </button>
-          </div>
-
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center border border-orange-200 bg-orange-50 rounded-lg overflow-hidden">
           <button
             type="button"
-            onClick={() => onRemove(itemKey)}
-            aria-label="Remove item"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-danger hover:bg-danger/10 active:scale-90 transition-all"
+            onClick={() => onDecrement(itemKey)}
+            aria-label="Decrease quantity"
+            className="px-2 py-1 text-xs font-bold text-primary active:bg-orange-100"
           >
-            <Trash2 size={15} />
+            <Minus size={12} strokeWidth={2.5} />
+          </button>
+          <span className="px-1.5 text-xs font-bold text-text-primary min-w-[20px] text-center">
+            {item.quantity}
+          </span>
+          <button
+            type="button"
+            onClick={() => onIncrement(item)}
+            aria-label="Increase quantity"
+            className="px-2 py-1 text-xs font-bold text-primary active:bg-orange-100"
+          >
+            <Plus size={12} strokeWidth={2.5} />
           </button>
         </div>
+
+        <span className="text-xs font-extrabold text-text-primary min-w-[44px] text-right">
+          ₹{item.price * item.quantity}
+        </span>
+
+        <button
+          type="button"
+          onClick={() => onRemove(itemKey)}
+          aria-label="Remove item"
+          className="w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-danger hover:bg-danger/10 active:scale-90 transition-all"
+        >
+          <Trash2 size={14} />
+        </button>
       </div>
     </motion.div>
   );
@@ -513,20 +510,27 @@ const Cart = () => {
               type="button"
               onClick={handlePlaceOrder}
               disabled={isSubmittingOrder || verifiedRestaurant?.settings?.acceptOrders === false}
-              className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] disabled:opacity-75 disabled:cursor-not-allowed text-text-on-primary font-bold rounded-xl py-4 flex items-center justify-between px-6 transition-all shadow-lg shadow-primary/20"
+              className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] disabled:opacity-75 disabled:cursor-not-allowed text-white font-display font-bold rounded-2xl py-3.5 px-4 flex items-center justify-between transition-all shadow-md shadow-orange-600/20"
             >
-              <span>
+              <div className="text-left">
+                <span className="block text-sm font-extrabold leading-none">
+                  ₹{finalTotal}
+                </span>
+                <span className="text-[9.5px] font-normal text-orange-100 uppercase tracking-wider">
+                  Order Total
+                </span>
+              </div>
+              <span className="text-sm font-bold">
                 {verifiedRestaurant?.settings?.acceptOrders === false
                   ? "Orders Paused"
                   : isSubmittingOrder
-                  ? "Placing order..."
+                  ? "Sending to kitchen..."
                   : cleanDigits.length !== 10
-                  ? "Enter Mobile to Order"
+                  ? "Enter Mobile →"
                   : !mobile?.verified
-                  ? "Verify Mobile to Place Order"
-                  : "Place order"}
+                  ? "Verify Mobile (OTP) →"
+                  : "Send order to kitchen →"}
               </span>
-              <span className="font-extrabold">₹{finalTotal}</span>
             </button>
           </div>
         </>

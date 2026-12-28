@@ -16,7 +16,7 @@ import GamePage from "./pages/GamePage";
 
 const TABS = {
   Home,
-  Menu,
+  Menu: Home,
   Offers: OffersRewards,
   Table: TableSession,
   Rating,

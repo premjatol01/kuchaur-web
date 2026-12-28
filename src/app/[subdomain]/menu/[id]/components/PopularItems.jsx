@@ -37,20 +37,20 @@ export default function PopularItems() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {(showAll ? visible : visible.slice(0, 8)).map((item) => (
+      <div className="space-y-3">
+        {(showAll ? visible : visible.slice(0, 6)).map((item) => (
           <FoodCard key={item.id} item={item} />
         ))}
       </div>
 
-      {visible.length > 8 && (
+      {visible.length > 6 && (
         <div className="mt-4 flex justify-center">
           <button
             type="button"
             onClick={() => setShowAll(!showAll)}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface-soft hover:bg-border-light text-text-primary text-xs font-bold border border-border-light shadow-xs active:scale-95 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white hover:bg-surface-soft text-text-primary text-xs font-bold border border-border shadow-2xs active:scale-95 transition-all cursor-pointer"
           >
-            <span>{showAll ? "Show Less" : `Show More (${visible.length - 8} more)`}</span>
+            <span>{showAll ? "Show Less" : `Show More (${visible.length - 6} more)`}</span>
             <ChevronDown size={14} className={`transition-transform duration-200 ${showAll ? "rotate-180" : ""}`} />
           </button>
         </div>

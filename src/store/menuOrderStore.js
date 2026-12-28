@@ -192,9 +192,16 @@ export const useMenuOrderStore = create(
       // ---------------------------------------------------------------
       items: {}, // cart items keyed by id -> { ...item, quantity }
       favorites: [], // array of item ids
-      activeTab: "Home",
-      selectedCategoryId: 1,
+      activeTab: "Menu",
+      selectedCategoryId: "all",
       searchQuery: "",
+      filters: { veg: false, nonveg: false, bestseller: false, under250: false },
+      sortBy: "recommended",
+      searchOpen: false,
+      filterSheetOpen: false,
+      notificationsOpen: false,
+      detailDishId: null,
+      notifications: [],
       isCartExpanded: true,
       tableId: null,
       tableName: null,
@@ -710,6 +717,8 @@ export const useMenuOrderStore = create(
                 "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop&q=80"
               ),
               foodType: item.foodType || "veg",
+              rating: Number(item.rating) || 4.6,
+              reviewsCount: Number(item.reviewsCount) || Number(item.reviews) || 120,
               hasVariants: Boolean(item.hasVariants),
               variants: Array.isArray(item.variants) ? item.variants : [],
               isPopular: !!item.isPopular,
@@ -737,15 +746,9 @@ export const useMenuOrderStore = create(
             }));
 
             const currentSelected = get().selectedCategoryId;
-            const validCategory = categories.some(
-              (c) => String(c.id) === String(currentSelected)
-            );
-
-            // Default to the first top category, or first category
-            const defaultCategory =
-              categories.find((c) => c.isTopCategory)?.id ||
-              categories[0]?.id ||
-              null;
+            const validCategory =
+              currentSelected === "all" ||
+              categories.some((c) => String(c.id) === String(currentSelected));
 
             set({
               categories,
@@ -766,9 +769,7 @@ export const useMenuOrderStore = create(
                     },
                   }
                 : get().verifiedRestaurant,
-              selectedCategoryId: validCategory
-                ? currentSelected
-                : defaultCategory,
+              selectedCategoryId: validCategory ? currentSelected : "all",
               menuLoading: false,
             });
           } else {
@@ -794,6 +795,48 @@ export const useMenuOrderStore = create(
 
       openGamesModal: () => set({ gamesModalOpen: true }),
       closeGamesModal: () => set({ gamesModalOpen: false }),
+
+      openSearch: () => set({ searchOpen: true }),
+      closeSearch: () => set({ searchOpen: false }),
+      openFilterSheet: () => set({ filterSheetOpen: true }),
+      closeFilterSheet: () => set({ filterSheetOpen: false }),
+      openNotifications: () => set({ notificationsOpen: true }),
+      closeNotifications: () => set({ notificationsOpen: false }),
+      openDishDetail: (dishId) => set({ detailDishId: dishId }),
+      closeDishDetail: () => set({ detailDishId: null }),
+
+      toggleFilter: (key) =>
+        set((state) => {
+          const next = { ...(state.filters || {}) };
+          if (key === "veg" && !next.veg) next.nonveg = false;
+          if (key === "nonveg" && !next.nonveg) next.veg = false;
+          next[key] = !next[key];
+          return { filters: next };
+        }),
+      setSortBy: (sortBy) => set({ sortBy: sortBy || "recommended" }),
+      resetFilters: () =>
+        set({
+          selectedCategoryId: "all",
+          searchQuery: "",
+          filters: { veg: false, nonveg: false, bestseller: false, under250: false },
+          sortBy: "recommended",
+        }),
+
+      addPortalNotification: ({ id, title, body }) =>
+        set((state) => {
+          const notifId = id || `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          if ((state.notifications || []).some((n) => n.id === notifId)) return state;
+          return {
+            notifications: [
+              { id: notifId, title, body, time: "Just now", read: false },
+              ...(state.notifications || []).slice(0, 29),
+            ],
+          };
+        }),
+      markAllNotificationsRead: () =>
+        set((state) => ({
+          notifications: (state.notifications || []).map((n) => ({ ...n, read: true })),
+        })),
 
       setMobileNumber: (number) =>
         set((state) => ({ mobile: { ...state.mobile, number } })),
@@ -1212,20 +1255,12 @@ export const useMenuOrderStore = create(
             selectedOrderId: newOrderId,
             activeOrder: derived,
             isSubmittingOrder: false,
+          });
 
-      // Mobile Device Geolocation & Geofence Verification Status
-      locationStatus: {
-        checked: false,
-        enabled: false,
-        verified: false,
-        distance: null,
-        coords: null,
-        message: null,
-      },
-      setLocationStatus: (status) =>
-        set((state) => ({
-          locationStatus: { ...state.locationStatus, ...status },
-        })),
+          get().addPortalNotification({
+            id: `order_sent_${newOrderId || Date.now()}`,
+            title: `Order ${order?.orderNumber || ""} sent to kitchen!`.trim(),
+            body: `Total ₹${order?.total || 0} • We'll notify you as it cooks.`,
           });
 
           return { ok: true, data: json.data };

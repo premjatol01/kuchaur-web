@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Plus, Minus, Check } from "lucide-react";
+import { X, Plus, Minus } from "lucide-react";
 import { useMenuOrder } from "@/store/menuOrderStore";
 
 export default function PortionModal({ isOpen, onClose, item, currency = "₹" }) {
@@ -10,152 +10,169 @@ export default function PortionModal({ isOpen, onClose, item, currency = "₹" }
 
   if (!isOpen || !item) return null;
 
-  const variants = item.variants && item.variants.length > 0
-    ? item.variants
-    : [
-        { name: "Regular", price: item.price }
-      ];
+  const variants =
+    item.variants && item.variants.length > 0
+      ? item.variants
+      : [{ name: "Regular", price: item.price }];
 
-  // Calculate total items and total price of this dish in cart
+  const isNonVeg = String(item.foodType || "").toLowerCase().includes("non");
+
   const dishItemsInCart = Object.values(items || {}).filter(
     (cartItem) => cartItem.id === item.id
   );
   const totalItemQty = dishItemsInCart.reduce((sum, ci) => sum + ci.quantity, 0);
-  const totalItemPrice = dishItemsInCart.reduce((sum, ci) => sum + ci.price * ci.quantity, 0);
+  const totalItemPrice = dishItemsInCart.reduce(
+    (sum, ci) => sum + ci.price * ci.quantity,
+    0
+  );
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4">
-        {/* Backdrop click to close */}
-        <div className="absolute inset-0" onClick={onClose} />
-
+      <div className="fixed inset-0 max-w-md mx-auto z-50 flex items-end justify-center">
         <motion.div
-          initial={{ opacity: 0, y: 100 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 100 }}
-          transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          className="relative w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl border border-border-light shadow-2xl overflow-hidden flex flex-col max-h-[85vh] z-10"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+          className="absolute inset-0 bg-stone-950/60 backdrop-blur-[1px]"
+        />
+
+        <motion.aside
+          initial={{ y: "100%" }}
+          animate={{ y: 0 }}
+          exit={{ y: "100%" }}
+          transition={{ type: "spring", damping: 28, stiffness: 320 }}
+          className="relative w-full max-h-[78%] bg-background rounded-t-3xl shadow-2xl overflow-hidden flex flex-col z-10"
         >
           {/* Header */}
-          <div className="p-4 border-b border-border-light flex items-center justify-between gap-3 bg-surface-soft/40">
-            <div className="flex items-center gap-3 min-w-0">
-              {item.imageUrl && (
-                <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-surface-soft border border-border-light">
+          <div className="bg-white px-4 pt-2.5 pb-3 rounded-t-3xl border-b border-border shrink-0">
+            <div className="w-10 h-1 bg-stone-300 rounded-full mx-auto mb-2.5" />
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {item.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={item.imageUrl}
                     alt={item.title}
-                    className="w-full h-full object-cover"
+                    className="w-12 h-12 rounded-xl object-cover bg-primary-light border border-stone-100 shrink-0"
                   />
-                </div>
-              )}
-              <div className="min-w-0">
-                <h3 className="text-base font-bold text-text-primary truncate">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-text-muted">Choose portion size</p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="w-8 h-8 rounded-full bg-surface-soft hover:bg-surface border border-border-light flex items-center justify-center text-text-muted hover:text-text-primary transition-all active:scale-95"
-            >
-              <X size={16} />
-            </button>
-          </div>
-
-          {/* Variants List */}
-          <div className="p-4 space-y-3 overflow-y-auto divide-y divide-border-light/60">
-            {variants.map((v) => {
-              const cartKey = `${item.id}_${v.name}`;
-              const qty = items[cartKey]?.quantity || 0;
-
-              return (
-                <div
-                  key={v.name}
-                  className="pt-3 first:pt-0 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-text-primary">
-                        {v.name}
-                      </span>
-                      {v.isDefault && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                          Popular
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-sm font-extrabold text-text-primary mt-0.5 block">
-                      {currency}{v.price}
-                    </span>
-                  </div>
-
-                  {/* Quantity Controller */}
-                  {qty === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => addItem(item, 1, v)}
-                      className="px-4 py-2 rounded-xl border border-primary/30 bg-success-light text-xs font-bold text-primary hover:bg-primary hover:text-text-on-primary active:scale-95 transition-all flex items-center gap-1.5"
-                    >
-                      <Plus size={13} strokeWidth={2.5} />
-                      Add
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-success-light px-2 py-1 text-primary">
-                      <button
-                        type="button"
-                        onClick={() => decrement(cartKey)}
-                        aria-label="Decrease portion"
-                        className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-primary/10 active:scale-90 transition-all"
-                      >
-                        <Minus size={13} strokeWidth={2.5} />
-                      </button>
-                      <span className="text-xs font-bold text-text-primary w-5 text-center select-none">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => increment(item, v)}
-                        aria-label="Increase portion"
-                        className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-primary/10 active:scale-90 transition-all"
-                      >
-                        <Plus size={13} strokeWidth={2.5} />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Footer Bar */}
-          <div className="p-4 border-t border-border-light bg-surface flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[11px] text-text-muted">Total for this item</p>
-              <p className="text-sm font-extrabold text-text-primary">
-                {totalItemQty > 0 ? (
-                  <>
-                    {totalItemQty} {totalItemQty === 1 ? "portion" : "portions"} • {currency}{totalItemPrice}
-                  </>
-                ) : (
-                  "None selected"
                 )}
-              </p>
-            </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className={isNonVeg ? "nonveg-badge" : "veg-badge"} />
+                    <h3 className="font-display font-bold text-sm text-text-primary truncate">
+                      {item.title}
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-text-muted mt-0.5">
+                    Choose your preferred portion size
+                  </p>
+                </div>
+              </div>
 
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className="p-1.5 rounded-full bg-surface-soft text-text-secondary hover:text-text-primary shrink-0"
+              >
+                <X size={15} strokeWidth={2.4} />
+              </button>
+            </div>
+          </div>
+
+          {/* Variants Card */}
+          <div className="p-4 overflow-y-auto scrollbar-none">
+            <div className="bg-white rounded-2xl border border-stone-200/80 divide-y divide-stone-100 overflow-hidden">
+              {variants.map((v) => {
+                const cartKey = `${item.id}_${v.name}`;
+                const qty = items[cartKey]?.quantity || 0;
+
+                return (
+                  <div
+                    key={v.name}
+                    className={`px-3.5 py-3 flex items-center justify-between gap-3 transition ${
+                      qty > 0 ? "bg-orange-50/60" : "bg-white"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-xs font-bold ${
+                            qty > 0 ? "text-primary" : "text-text-primary"
+                          }`}
+                        >
+                          {v.name}
+                        </span>
+                        {v.isDefault && (
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-primary">
+                            Popular
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs font-extrabold text-text-primary mt-0.5 block">
+                        {currency}
+                        {v.price}
+                      </span>
+                    </div>
+
+                    {qty === 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => addItem(item, 1, v)}
+                        className="px-3.5 py-1.5 rounded-xl border border-orange-300 bg-white hover:bg-orange-50 text-xs font-bold text-primary active:scale-95 transition flex items-center gap-1"
+                      >
+                        <Plus size={12} strokeWidth={2.5} />
+                        ADD
+                      </button>
+                    ) : (
+                      <div className="flex items-center rounded-xl bg-primary text-white shadow-sm overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => decrement(cartKey)}
+                          aria-label="Decrease portion"
+                          className="px-2.5 py-1.5 font-bold"
+                        >
+                          <Minus size={12} strokeWidth={2.5} />
+                        </button>
+                        <span className="px-2 text-xs font-extrabold">{qty}</span>
+                        <button
+                          type="button"
+                          onClick={() => increment(item, v)}
+                          aria-label="Increase portion"
+                          className="px-2.5 py-1.5 font-bold"
+                        >
+                          <Plus size={12} strokeWidth={2.5} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Sticky Done Footer */}
+          <div className="bg-white p-3.5 border-t border-border shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover active:scale-[0.98] text-text-on-primary font-bold text-xs shadow-md shadow-primary/20 transition-all flex items-center gap-1.5"
+              className="w-full bg-primary hover:bg-primary-hover text-white font-display font-bold text-sm py-3 px-4 rounded-2xl shadow-md shadow-orange-600/20 flex items-center justify-between active:scale-[0.99] transition"
             >
-              <Check size={14} />
-              Done
+              <span>
+                {totalItemQty > 0
+                  ? `Done (${totalItemQty} selected)`
+                  : "Close"}
+              </span>
+              {totalItemQty > 0 && (
+                <span className="text-sm font-extrabold">
+                  {currency}
+                  {totalItemPrice}
+                </span>
+              )}
             </button>
           </div>
-        </motion.div>
+        </motion.aside>
       </div>
     </AnimatePresence>
   );

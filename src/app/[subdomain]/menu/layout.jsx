@@ -11,6 +11,10 @@ import { useMenuOrder, useMenuOrderStore } from "@/store/menuOrderStore";
 import UnlockOffersModal from "./[id]/modals/UnlockOffersModal";
 import RequestWaiterModal from "./[id]/modals/RequestWaiterModal";
 import GamesModal from "./[id]/modals/GamesModal";
+import NotificationsSheet from "./[id]/modals/NotificationsSheet";
+import SearchOverlay from "./[id]/modals/SearchOverlay";
+import FilterSheetModal from "./[id]/modals/FilterSheetModal";
+import DishDetailSheet from "./[id]/modals/DishDetailSheet";
 import ChangeTableModal from "@/components/menuComp/ChangeTableModal";
 import { connectTableSocket, disconnectTableSocket } from "@/services/socket";
 import { registerCustomerServiceWorker, dispatchCustomerNotification } from "@/utils/customerNotification";
@@ -224,12 +228,22 @@ export default function MenuLayout({ children }) {
             const tableLabel = `Table ${rawTable}`;
 
             if (newStatus === "preparing" || newStatus === "cooking" || newStatus === "processing") {
+              useMenuOrderStore.getState().addPortalNotification({
+                id: `prep_${newActiveOrder?.orderId || Date.now()}`,
+                title: "🍳 Cooking in Progress!",
+                body: `The kitchen has started preparing your order for ${tableLabel}.`,
+              });
               dispatchCustomerNotification({
                 title: "🍳 Cooking in Progress!",
                 body: `The kitchen has started preparing your order for ${tableLabel}.`,
                 data: { orderId: newActiveOrder?.orderId }
               });
             } else if (newStatus === "ready" || newStatus === "delivered" || newStatus === "served") {
+              useMenuOrderStore.getState().addPortalNotification({
+                id: `ready_${newActiveOrder?.orderId || Date.now()}`,
+                title: "🍲 Order Ready & Served!",
+                body: `Your food has been delivered to ${tableLabel}. Enjoy your meal!`,
+              });
               dispatchCustomerNotification({
                 title: "🍲 Order Ready & Served!",
                 body: `Your food has been delivered to ${tableLabel}. Enjoy your meal!`,
@@ -281,6 +295,11 @@ export default function MenuLayout({ children }) {
       },
       onWaiterAcknowledged: (data) => {
         const waiter = data?.staffName || "A team member";
+        useMenuOrderStore.getState().addPortalNotification({
+          id: `waiter_${Date.now()}`,
+          title: "👋 Waiter on the Way!",
+          body: `${waiter} is coming to assist your table right now.`,
+        });
         toast.success(`👋 ${waiter} is on the way to assist your table!`, {
           duration: 6000,
         });
@@ -326,13 +345,18 @@ export default function MenuLayout({ children }) {
   }
 
   return (
-    <div className="max-w-md mx-auto bg-background min-h-screen">
+    <div className="menu-portal-theme max-w-md mx-auto bg-background text-text-primary min-h-dvh relative">
       <Header />
 
-      {/* pt-[60px] clears fixed header, pb-[80px] clears fixed footer */}
-      <main className="pt-[60px] pb-[80px]">{children}</main>
+      {/* pt-[66px] clears fixed header, pb-[82px] clears fixed footer */}
+      <main className="pt-[66px] pb-[82px]">{children}</main>
 
       <Footer />
+
+      <NotificationsSheet />
+      <SearchOverlay />
+      <FilterSheetModal />
+      <DishDetailSheet />
 
       {offersModalOpen && <UnlockOffersModal onClose={closeOffersModal} />}
       {waiterModalOpen && <RequestWaiterModal isOpen={waiterModalOpen} onClose={closeWaiterModal} />}

@@ -185,6 +185,127 @@
 
 /*
 |--------------------------------------------------------------------------
+| Customer Table Ordering Portal Theme (Spice & Tadka Saffron Paper UI)
+|--------------------------------------------------------------------------
+*/
+
+.menu-portal-theme {
+  font-family: var(--font-inter), "Inter", sans-serif;
+
+  --color-primary: #ea6513;
+  --color-primary-hover: #c2410c;
+  --color-primary-light: #fff7ed;
+
+  --color-secondary: #f5f5f4;
+  --color-secondary-hover: #e7e5e4;
+
+  --color-cream: #fffdf9;
+  --color-beige: #fdf6ec;
+
+  --color-background: #faf8f5;
+  --color-foreground: #1c1917;
+
+  --color-surface: #ffffff;
+  --color-surface-soft: #f5f5f4;
+
+  --color-border: #e7e5e4;
+  --color-border-light: #ede6da;
+
+  --color-text-primary: #1c1917;
+  --color-text-secondary: #57534e;
+  --color-text-muted: #78716c;
+  --color-text-on-primary: #ffffff;
+
+  --color-success: #15803d;
+  --color-success-light: #fff7ed;
+
+  --color-warning: #d97706;
+  --color-warning-light: #fffbeb;
+
+  --color-danger: #dc2626;
+  --color-danger-light: #fef2f2;
+
+  --color-cart: #ea6513;
+  --color-cart-badge: #dc2626;
+}
+
+.menu-portal-theme h1,
+.menu-portal-theme h2,
+.menu-portal-theme h3,
+.menu-portal-theme .font-display {
+  font-family: var(--font-poppins), "Poppins", sans-serif;
+}
+
+/* Authentic Indian Veg / Non-Veg Symbol */
+.veg-badge {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #15803d;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+.veg-badge::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background-color: #15803d;
+  border-radius: 50%;
+}
+
+.nonveg-badge {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #b91c1c;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+.nonveg-badge::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 7px solid #b91c1c;
+}
+
+.craving-photo-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #fff7ed 0%, #f5f5f4 90%);
+  border: 1px solid #e7e5e4;
+}
+
+.offer-bowl-ring {
+  width: 78px;
+  height: 78px;
+  border-radius: 9999px;
+  padding: 3px;
+  background: linear-gradient(145deg, #f5f5f4, #a8a29e);
+  box-shadow: 0 8px 18px -6px rgba(28, 25, 23, 0.35);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.offer-cta-glossy {
+  background: linear-gradient(180deg, #fb7d1d 0%, #ea580c 55%, #c2410c 100%);
+  box-shadow:
+    0 4px 10px -2px rgba(194, 65, 12, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/*
+|--------------------------------------------------------------------------
 | Base (layered so Tailwind v4 utility classes like text-white always win)
 |--------------------------------------------------------------------------
 */

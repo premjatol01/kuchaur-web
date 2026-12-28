@@ -23,7 +23,7 @@ const MyFavorites = () => {
   );
 
   return (
-    <div className="px-4 pt-4 pb-28">
+    <div className="px-3.5 pt-3.5 pb-28">
       <PageHeader
         title="My Favorites"
         subtitle={`${favoriteItems.length} saved ${
@@ -41,7 +41,7 @@ const MyFavorites = () => {
           onAction={() => setActiveTab("Menu")}
         />
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-3">
           {favoriteItems.map((item) => (
             <FoodCard key={item.id || item._id} item={item} />
           ))}

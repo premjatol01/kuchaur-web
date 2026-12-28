@@ -441,53 +441,45 @@ const OffersRewards = () => {
             const Icon = getIconForType(offer.type);
             const applied = isCurrentOfferApplied(offer);
             const isEligible = offer.isEligible || isPhoneReady;
+            const dealCode =
+              (offer.name || "OFFER")
+                .replace(/[^A-Za-z0-9]/g, "")
+                .toUpperCase()
+                .slice(0, 12) || "SPECIAL";
 
             return (
-              <div
+              <article
                 key={offer.id || offer._id || offer.name}
-                className={`bg-surface rounded-2xl p-4 border shadow-xs transition-all ${
+                className={`rounded-2xl border p-4 shadow-2xs transition-all ${
                   applied
-                    ? "border-primary bg-primary/5"
+                    ? "border-primary bg-orange-50/70"
                     : isEligible
-                    ? "border-border-light hover:border-primary/40"
-                    : "border-border-light opacity-80"
+                    ? "border-[#EDE6DA] bg-gradient-to-br from-[#FFFDF9] to-[#FDF6EC]"
+                    : "border-border bg-white opacity-80"
                 }`}
               >
-                <div className="flex justify-between items-start mb-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider ${
-                      applied
-                        ? "bg-primary text-white"
-                        : "bg-surface-soft text-text-primary"
-                    }`}
-                  >
-                    <Tag size={11} />
-                    {offer.discountText}
-                  </span>
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                      applied ? "bg-primary text-white" : "bg-surface-soft text-text-muted"
-                    }`}
-                  >
-                    <Icon size={13} />
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#DCEAC8] px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#1F4E16]">
+                      <Icon size={10} className="text-primary" />
+                      {offer.name}
+                    </span>
+                    <h4 className="mt-1.5 font-display text-lg font-extrabold text-[#1F4E16]">
+                      {offer.benefit?.type === "flat" ? "Flat " : "Save "}
+                      <span className="text-primary">
+                        {offer.benefit?.type === "flat"
+                          ? `₹${offer.benefit.value}`
+                          : `${offer.benefit?.value || 0}%`}
+                      </span>{" "}
+                      OFF
+                    </h4>
+                    <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
+                      {offer.terms || "Special promotional offer applied to eligible orders."}
+                    </p>
                   </div>
-                </div>
-
-                <h4 className="text-sm font-bold text-text-primary mb-0.5">
-                  {offer.name}
-                </h4>
-                <p className="text-text-muted text-xs mb-3 leading-relaxed">
-                  {offer.terms || "Special promotional offer applied to eligible orders."}
-                </p>
-
-                <div className="flex items-center justify-between pt-2 border-t border-border-light/60">
-                  <span className="text-xs font-bold text-text-secondary">
-                    Potential Savings:{" "}
-                    <span className="text-primary font-black">₹{offer.potentialDiscount || 0}</span>
-                  </span>
 
                   {applied ? (
-                    <span className="text-xs font-bold text-primary bg-primary/15 px-3 py-1.5 rounded-lg inline-flex items-center gap-1">
+                    <span className="text-[11px] font-bold text-primary bg-white border border-primary/30 px-3 py-1.5 rounded-xl inline-flex items-center gap-1 shrink-0">
                       <CheckCircle size={13} />
                       Applied
                     </span>
@@ -495,13 +487,25 @@ const OffersRewards = () => {
                     <button
                       type="button"
                       onClick={() => handleAvailOffer(offer)}
-                      className="text-xs font-bold text-white bg-primary hover:bg-primary-hover px-3.5 py-1.5 rounded-lg active:scale-95 transition-all shadow-xs cursor-pointer"
+                      className="offer-cta-glossy rounded-xl px-3.5 py-2 text-[11px] font-bold text-white shrink-0 active:scale-95 transition cursor-pointer"
                     >
-                      Avail Offer
+                      Apply
                     </button>
                   )}
                 </div>
-              </div>
+
+                <div className="mt-3 pt-2.5 border-t border-dashed border-orange-300/70 flex items-center justify-between text-[10px]">
+                  <span className="font-semibold text-text-muted">
+                    DEAL:{" "}
+                    <strong className="font-mono text-primary text-xs">
+                      {dealCode}
+                    </strong>
+                  </span>
+                  <span className="text-emerald-700 font-semibold">
+                    Savings: ₹{offer.potentialDiscount || 0}
+                  </span>
+                </div>
+              </article>
             );
           })}
         </div>

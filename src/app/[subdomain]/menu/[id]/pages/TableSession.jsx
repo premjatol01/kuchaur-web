@@ -16,8 +16,9 @@ import {
   MessageCircle,
   Sparkles,
   BadgePercent,
+  RotateCcw,
 } from "lucide-react";
-import { useMenuOrder } from "@/store/menuOrderStore";
+import { useMenuOrder, useMenuOrderStore } from "@/store/menuOrderStore";
 import PageHeader from "@/components/menuComp/PageHeader";
 import EmptyState from "@/components/menuComp/EmptyState";
 import OrderAlertsBanner from "@/components/menuComp/OrderAlertsBanner";
@@ -71,6 +72,8 @@ export default function TableSession() {
     currentSession,
     setActiveTab, 
     completeActiveOrder,
+    addItem,
+    getItemById,
     mobile,
     isOfferApplied,
     appliedOffer,
@@ -79,7 +82,13 @@ export default function TableSession() {
     openOffersModal,
     openWaiterModal,
     offers,
+    submitReview,
   } = useMenuOrder();
+
+  const [reorderConfirmOpen, setReorderConfirmOpen] = useState(false);
+  const [inlineRating, setInlineRating] = useState(0);
+  const [inlineNote, setInlineNote] = useState("");
+  const [submittingRating, setSubmittingRating] = useState(false);
 
   const router = useRouter();
   const pathname = usePathname();
@@ -148,23 +157,95 @@ export default function TableSession() {
     toast.success("Order acknowledged! Enjoy your meal 🍽️");
   };
 
+  const handleConfirmReorder = () => {
+    if (!activeOrder?.items || activeOrder.items.length === 0) return;
+    let addedCount = 0;
+    activeOrder.items.forEach((line) => {
+      const catalogItem =
+        getItemById(line.menuItemId) ||
+        getItemById(line.id) || {
+          id: line.menuItemId || line.id,
+          title: line.title || line.name,
+          name: line.name || line.title,
+          price: Number(line.price) || 0,
+          imageUrl: line.imageUrl || "",
+        };
+      const variant = line.variantName
+        ? { name: line.variantName, price: Number(line.price) || catalogItem.price }
+        : null;
+      const qty = Math.max(1, Number(line.quantity) || 1);
+      addItem(catalogItem, qty, variant);
+      addedCount += qty;
+    });
+    setReorderConfirmOpen(false);
+    if (addedCount > 0) {
+      toast.success("Round dishes added to cart!");
+      setActiveTab("Cart");
+      if (pathname) {
+        const newParams = new URLSearchParams(searchParams?.toString() || "");
+        newParams.set("tab", "cart");
+        router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
+      }
+    }
+  };
+
+  const handleSubmitInlineRating = async () => {
+    if (!inlineRating) {
+      toast.error("Please select a star rating first");
+      return;
+    }
+    const cleanMob = String(mobile?.number || "").replace(/\D/g, "").slice(-10);
+    if (!cleanMob || cleanMob.length !== 10) {
+      setActiveTab("Rating");
+      if (pathname) {
+        const newParams = new URLSearchParams(searchParams?.toString() || "");
+        newParams.set("tab", "rating");
+        router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
+      }
+      toast.info("Please enter your mobile number to submit your review.");
+      return;
+    }
+    setSubmittingRating(true);
+    const res = await submitReview({
+      rating: inlineRating,
+      comment: inlineNote.trim(),
+      mobileNumber: cleanMob,
+    });
+    setSubmittingRating(false);
+    if (res?.ok) {
+      toast.success(`Thanks for rating us ${inlineRating}★!`);
+      setInlineRating(0);
+      setInlineNote("");
+    } else {
+      toast.error(res?.error || "Could not submit review right now.");
+    }
+  };
+
   return (
-    <div className="px-4 pt-4 pb-28 space-y-4">
+    <div className="px-3.5 pt-3.5 pb-28 space-y-4">
       <PageHeader
         title={displayTableName}
         subtitle={
           activeOrder
-            ? "Everyone at this table shares one bill"
-            : "No order placed yet"
+            ? "Live rounds & order tracking"
+            : "Everyone at this table shares one bill"
         }
         showBack={false}
         trailing={
-          activeOrder && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-primary bg-success-light px-2.5 py-1.5 rounded-full uppercase tracking-wider">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-              Active
-            </span>
-          )
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("Menu");
+              if (pathname) {
+                const newParams = new URLSearchParams(searchParams?.toString() || "");
+                newParams.set("tab", "menu");
+                router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
+              }
+            }}
+            className="rounded-xl border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-[11px] font-bold text-primary active:scale-95 transition cursor-pointer"
+          >
+            + Add More
+          </button>
         }
       />
 
@@ -348,43 +429,35 @@ export default function TableSession() {
                 </div>
               </div>
 
-              {/* Order Status Action */}
-              {activeOrder.status === "ready" && (
-                <motion.button
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  type="button"
-                  onClick={handleReceiveOrder}
-                  className="mt-4 w-full bg-primary hover:bg-primary-hover active:scale-[0.98] text-text-on-primary font-bold rounded-xl py-3.5 flex items-center justify-center gap-2 transition-all shadow-lg shadow-primary/20"
-                >
-                  <CheckCircle2 size={18} />
-                  I&apos;ve received my order
-                </motion.button>
-              )}
-
-              {activeOrder.status === "delivered" && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mt-4 p-4 rounded-xl bg-success-light border border-primary/20 text-center space-y-2.5"
-                >
-                  <div className="flex items-center justify-center gap-2 text-primary font-bold text-sm">
-                    <CheckCircle2 size={18} />
-                    <span>Order Served &amp; Received</span>
-                  </div>
-                  <p className="text-xs text-text-secondary leading-relaxed">
-                    All dishes have been delivered to your table. Enjoy your meal!
-                  </p>
-                  <button
+              {/* Order Status Actions & One-Tap Reorder */}
+              <div className="mt-4 flex items-center gap-2">
+                {activeOrder.status === "ready" ? (
+                  <motion.button
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
                     type="button"
-                    onClick={() => setActiveTab("Menu")}
-                    className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] text-text-on-primary font-bold text-xs rounded-xl py-3 flex items-center justify-center gap-2 transition-all shadow-md shadow-primary/20"
+                    onClick={handleReceiveOrder}
+                    className="flex-[1.6] bg-primary hover:bg-primary-hover active:scale-[0.98] text-white font-display font-bold text-xs rounded-2xl py-3 flex items-center justify-center gap-1.5 transition-all shadow-md shadow-orange-600/20"
                   >
-                    <UtensilsCrossed size={15} />
-                    Order More Dishes
-                  </button>
-                </motion.div>
-              )}
+                    <CheckCircle2 size={15} />
+                    I&apos;ve received my order
+                  </motion.button>
+                ) : activeOrder.status === "delivered" ? (
+                  <span className="flex-[1.6] rounded-2xl bg-emerald-50 border border-emerald-200 py-3 text-center text-xs font-bold text-emerald-700 inline-flex items-center justify-center gap-1.5">
+                    <CheckCircle2 size={14} />
+                    Received at Table
+                  </span>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={() => setReorderConfirmOpen(true)}
+                  className="flex-1 rounded-2xl border border-orange-200 bg-orange-50 hover:bg-orange-100 py-3 text-xs font-bold text-primary active:scale-95 transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw size={13} />
+                  <span>Reorder</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -651,32 +724,109 @@ export default function TableSession() {
         </button>
       )}
 
-      {/* Rate Experience */}
-      <button
-        type="button"
-        onClick={() => {
-          setActiveTab("Rating");
-          if (pathname) {
-            const newParams = new URLSearchParams(searchParams?.toString() || "");
-            newParams.set("tab", "rating");
-            router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
-          }
-        }}
-        className="w-full bg-surface rounded-2xl p-4 border border-border-light shadow-sm flex items-center gap-3 active:scale-[0.98] transition-transform"
-      >
-        <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center shrink-0">
-          <Star size={18} className="text-warning" />
+      {/* Inline Rate Experience Card (plus full Rating tab link) */}
+      <div className="rounded-2xl border border-border bg-white p-4 shadow-2xs space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="font-display text-sm font-bold text-text-primary">
+              Rate your dining experience
+            </h3>
+            <p className="text-[10px] text-text-muted mt-0.5">
+              Help {verifiedRestaurant?.name || "us"} serve you better
+            </p>
+          </div>
+          {inlineRating > 0 && (
+            <span className="text-xs font-bold text-primary">
+              {["", "Poor", "Fair", "Good", "Great", "Loved it!"][inlineRating]}
+            </span>
+          )}
         </div>
-        <div className="flex-1 text-left">
-          <h3 className="text-sm font-bold text-text-primary">
-            Rate your experience
-          </h3>
-          <p className="text-[11px] text-text-muted mt-0.5">
-            Your feedback helps us improve
-          </p>
+
+        <div className="flex items-center justify-between gap-2">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setInlineRating(n)}
+              className={`flex-1 rounded-xl border py-2 text-lg transition active:scale-90 cursor-pointer ${
+                n <= inlineRating
+                  ? "border-primary bg-orange-50 text-primary"
+                  : "border-border bg-surface-soft text-stone-300"
+              }`}
+              aria-label={`Rate ${n} stars`}
+            >
+              ★
+            </button>
+          ))}
         </div>
-        <span className="text-primary text-xs font-bold">Rate →</span>
-      </button>
+
+        <textarea
+          rows={2}
+          maxLength={300}
+          value={inlineNote}
+          onChange={(e) => setInlineNote(e.target.value)}
+          placeholder="Add a quick note (optional)..."
+          className="w-full rounded-xl border border-border bg-surface-soft p-2.5 text-xs outline-none focus:border-primary"
+        />
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={submittingRating}
+            onClick={handleSubmitInlineRating}
+            className="flex-1 rounded-xl bg-primary py-2.5 font-display text-xs font-bold text-white shadow-sm active:scale-95 transition disabled:opacity-60"
+          >
+            {submittingRating ? "Submitting..." : "Submit Rating"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("Rating");
+              if (pathname) {
+                const newParams = new URLSearchParams(searchParams?.toString() || "");
+                newParams.set("tab", "rating");
+                router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
+              }
+            }}
+            className="rounded-xl border border-border bg-white px-3 py-2.5 text-xs font-semibold text-text-secondary hover:text-primary active:scale-95 transition"
+          >
+            Reviews
+          </button>
+        </div>
+      </div>
+
+      {/* One-Tap Reorder Confirmation Modal */}
+      {reorderConfirmOpen && activeOrder && (
+        <div className="fixed inset-0 max-w-md mx-auto bg-stone-950/70 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl w-full p-5 text-center shadow-2xl">
+            <div className="w-12 h-12 mx-auto rounded-full bg-orange-50 text-primary flex items-center justify-center mb-2.5">
+              <RotateCcw size={20} />
+            </div>
+            <h3 className="font-display text-base font-bold text-text-primary">
+              Reorder this round?
+            </h3>
+            <p className="text-xs text-text-muted mt-1">
+              Add all dishes from {activeOrder.orderNumber || "this round"} (₹{activeOrder.total}) to your cart?
+            </p>
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setReorderConfirmOpen(false)}
+                className="flex-1 rounded-xl border border-stone-300 py-2.5 text-xs font-bold text-text-secondary active:scale-95 transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmReorder}
+                className="flex-1 rounded-xl bg-primary py-2.5 text-xs font-bold text-white shadow-sm active:scale-95 transition"
+              >
+                Yes, Reorder
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* All Social Media Channels from Admin Portal Handler */}
       {(() => {

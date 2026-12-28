@@ -51,15 +51,15 @@ export default function AllCategories() {
   }, [categories, q]);
 
   return (
-    <div className="px-4 pt-4 pb-28">
+    <div className="px-3.5 pt-3.5 pb-28">
       <PageHeader
-        title="All Categories"
-        subtitle="Explore our full menu selection"
+        title="Categories"
+        subtitle="Browse menu by section"
         showBack={true}
         onBack={handleBack}
         trailing={
-          <span className="text-[11px] font-semibold text-text-muted bg-surface-soft px-2.5 py-1 rounded-full">
-            {list.length} {list.length === 1 ? "category" : "categories"}
+          <span className="text-[11px] font-semibold text-text-muted bg-white border border-border px-2.5 py-1 rounded-full">
+            {list.length} {list.length === 1 ? "section" : "sections"}
           </span>
         }
       />
@@ -84,8 +84,8 @@ export default function AllCategories() {
             />
           )
         ) : (
-          /* Grid */
-          <div className="grid grid-cols-3 gap-y-5 gap-x-3 mt-2">
+          /* 2-Column Clean Category Grid matching new UI */
+          <div className="grid grid-cols-2 gap-3 mt-1">
             {list.map((category, index) => {
               const itemCount =
                 category.itemCount ??
@@ -95,19 +95,20 @@ export default function AllCategories() {
               return (
                 <motion.button
                   key={category.id}
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.02 }}
-                  whileTap={{ scale: 0.94 }}
+                  whileTap={{ scale: 0.96 }}
                   onClick={() => handleCategoryClick(category)}
-                  className="flex flex-col items-center group p-1.5 rounded-2xl hover:bg-surface-soft/60 transition-colors"
+                  className="relative flex flex-col items-center rounded-2xl border border-border bg-white p-3.5 text-center shadow-2xs hover:border-orange-200 transition cursor-pointer"
                 >
-                  <div className="relative w-full aspect-square rounded-2xl overflow-hidden mb-2 border border-border-light group-hover:border-primary/40 transition-colors shadow-sm bg-surface-soft flex items-center justify-center">
+                  <div className="relative h-20 w-20 rounded-2xl overflow-hidden bg-primary-light border border-stone-100 flex items-center justify-center shrink-0">
                     {category.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={category.image}
                         alt={category.name}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <span className="text-3xl select-none">
@@ -116,18 +117,18 @@ export default function AllCategories() {
                     )}
                     {category.isTopCategory && (
                       <span
-                        className="absolute top-1.5 right-1.5 bg-amber-500 text-white p-1 rounded-full shadow-sm"
+                        className="absolute top-1 right-1 bg-amber-500 text-white p-1 rounded-full shadow-sm"
                         title="Top Category"
                       >
                         <Star className="w-2.5 h-2.5 fill-current" />
                       </span>
                     )}
                   </div>
-                  <span className="text-[12px] font-bold text-text-primary text-center leading-tight line-clamp-1 w-full">
+                  <span className="mt-2 font-display text-xs font-bold text-text-primary leading-tight line-clamp-1 w-full">
                     {category.name}
                   </span>
-                  <span className="text-[10px] text-text-muted mt-0.5">
-                    {itemCount} {itemCount === 1 ? "item" : "items"}
+                  <span className="mt-0.5 text-[10px] text-text-muted">
+                    {itemCount} {itemCount === 1 ? "dish" : "dishes"}
                   </span>
                 </motion.button>
               );

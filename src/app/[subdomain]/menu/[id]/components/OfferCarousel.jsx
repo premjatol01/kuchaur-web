@@ -1,99 +1,72 @@
 "use client";
 
 import { getApiUrl } from "@/utils/apiUrl";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
-import { ChevronRight, Sparkles, History, TrendingUp, Calendar, Tag } from "lucide-react";
+import { Copy, Crown, Sparkles } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Autoplay } from "swiper/modules";
 import { useMenuOrder } from "@/store/menuOrderStore";
+import { toast } from "sonner";
 
 import "swiper/css";
 import "swiper/css/pagination";
 
-function mapOfferToCarousel(offer, idx) {
-  const discount =
-    offer.benefit?.type === "flat"
-      ? `₹${offer.benefit.value} OFF`
-      : `${offer.benefit?.value || 0}% OFF`;
+const FALLBACK_DISH_IMAGES = [
+  "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=260&q=85",
+  "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=260&q=85",
+  "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=260&q=85",
+];
 
-  let label = "Special Offer";
-  let title = `${discount} · ${offer.name}`;
-  let description = offer.terms?.trim() || "";
+function mapOfferToCarousel(offer, idx, dishImages = []) {
+  const isFlat = offer.benefit?.type === "flat";
+  const value = Number(offer.benefit?.value || 0);
+  const highlight = isFlat ? `₹${value}` : `${value}%`;
+
+  let badgeLabel = "Table Special Offer";
+  let headlinePrefix = isFlat ? "Flat" : "Save";
+  let subline = offer.terms?.trim() || "";
+  let tagCode = (offer.name || "OFFER")
+    .replace(/[^A-Za-z0-9]/g, "")
+    .toUpperCase()
+    .slice(0, 12) || "SPECIAL";
 
   if (offer.type === "repeat_order") {
-    label = "Repeat Customer Special";
-    title = `${discount} · Return Reward`;
-    description =
+    badgeLabel = "Repeat Customer Deal";
+    subline =
       offer.terms?.trim() ||
-      `Re-order within ${offer.repeatWithinDays || 7} days (past order ₹${(
-        offer.previousOrderAmount || 0
-      ).toLocaleString()}+)`;
+      `Valid on return orders (past ₹${(offer.previousOrderAmount || 0).toLocaleString("en-IN")}+)`;
   } else if (offer.type === "order_value") {
-    const minAmount = offer.minimumOrderAmount
-      ? `₹${offer.minimumOrderAmount.toLocaleString()}`
-      : "minimum spend";
-    label = offer.minimumOrderAmount ? `Orders above ${minAmount}` : "Order Bonus";
-    title = `${discount} · ${offer.name}`;
-    description =
+    const minAmt = Number(offer.minimumOrderAmount || 0);
+    badgeLabel = "Table Welcome Offer";
+    subline =
       offer.terms?.trim() ||
-      `Add items worth ${minAmount} or more to unlock`;
+      (minAmt > 0 ? `Instant savings on orders ₹${minAmt.toLocaleString("en-IN")}+` : "Instant savings on your dining order");
   } else if (offer.type === "low_traffic") {
-    if (offer.dayOfWeek && offer.menuItemName) {
-      label = `${offer.dayOfWeek} Special`;
-      title = `${discount} on ${offer.menuItemName}`;
-      description =
-        offer.terms?.trim() ||
-        `Valid on ${offer.menuItemName} every ${offer.dayOfWeek}`;
-    } else if (offer.dayOfWeek) {
-      label = `${offer.dayOfWeek} Treat`;
-      title = `${discount} · ${offer.name}`;
-      description =
-        offer.terms?.trim() ||
-        `Enjoy special pricing this ${offer.dayOfWeek}`;
-    } else if (offer.menuItemName) {
-      label = `${offer.menuItemName} Deal`;
-      title = `${discount} on ${offer.menuItemName}`;
-      description =
-        offer.terms?.trim() ||
-        `Limited time discount on ${offer.menuItemName}`;
-    } else {
-      label = "Limited Offer";
-      title = `${discount} · ${offer.name}`;
-      description = offer.terms?.trim() || "Tap to check eligibility and save on your order";
-    }
+    badgeLabel = offer.dayOfWeek ? `${offer.dayOfWeek} Special` : "Today's Special";
+    subline =
+      offer.terms?.trim() ||
+      (offer.menuItemName
+        ? `Special savings on ${offer.menuItemName}`
+        : "Limited time dine-in savings");
+  } else if (!subline) {
+    subline = offer.name || "Tap to unlock & apply to your order";
   }
 
-  const gradients = [
-    "from-primary to-primary-hover",
-    "from-emerald-600 to-teal-700",
-    "from-amber-600 to-orange-700",
-    "from-indigo-600 to-violet-700",
-  ];
-  const gradient = gradients[idx % gradients.length];
+  const bowlImage =
+    dishImages[idx % Math.max(1, dishImages.length)] ||
+    FALLBACK_DISH_IMAGES[idx % FALLBACK_DISH_IMAGES.length];
 
   return {
     id: offer.id || offer._id || `offer-${idx}`,
-    type: offer.type,
-    discount,
-    label,
-    title,
-    description,
-    gradient,
+    rawOffer: offer,
+    badgeLabel,
+    headlinePrefix,
+    highlight,
+    subline,
+    tagCode,
+    bowlImage,
   };
-}
-
-function getOfferIcon(type) {
-  switch (type) {
-    case "repeat_order":
-      return History;
-    case "order_value":
-      return TrendingUp;
-    case "low_traffic":
-      return Calendar;
-    default:
-      return Sparkles;
-  }
 }
 
 export default function OfferCarousel() {
@@ -102,144 +75,167 @@ export default function OfferCarousel() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const { offers: storeOffers, verifiedRestaurant, setActiveTab } = useMenuOrder();
+  const {
+    offers: storeOffers,
+    verifiedRestaurant,
+    menuItems,
+    setAppliedOffer,
+    setActiveTab,
+  } = useMenuOrder();
   const subdomain = params?.subdomain || verifiedRestaurant?.subdomain;
 
   const [paginationEl, setPaginationEl] = useState(null);
-  const [swiperInstance, setSwiperInstance] = useState(null);
-  const [carouselOffers, setCarouselOffers] = useState(() => {
-    if (Array.isArray(storeOffers) && storeOffers.length > 0) {
-      return storeOffers.map(mapOfferToCarousel);
-    }
-    return [];
-  });
+  const [fetchedOffers, setFetchedOffers] = useState([]);
 
-  // Keep in sync with store offers
   useEffect(() => {
-    if (Array.isArray(storeOffers)) {
-      setCarouselOffers(storeOffers.map(mapOfferToCarousel));
-    }
-  }, [storeOffers]);
-
-  // Fetch directly from API for freshness
-  useEffect(() => {
+    if (Array.isArray(storeOffers) && storeOffers.length > 0) return;
     if (!subdomain) return;
     const apiUrl = getApiUrl();
-
-    fetch(`${apiUrl}/public/offers/${encodeURIComponent(subdomain)}`, {
-      cache: "no-store",
-    })
+    fetch(`${apiUrl}/public/offers/${encodeURIComponent(subdomain)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (json?.success) {
-          if (Array.isArray(json.data) && json.data.length > 0) {
-            setCarouselOffers(json.data.map(mapOfferToCarousel));
-          } else {
-            setCarouselOffers([]);
-          }
+        if (json?.success && Array.isArray(json.data)) {
+          setFetchedOffers(json.data);
         }
       })
       .catch(() => {});
-  }, [subdomain]);
+  }, [subdomain, storeOffers]);
 
-  // Bind Swiper pagination element when ref is attached
-  useEffect(() => {
-    if (swiperInstance && paginationEl && !swiperInstance.destroyed) {
-      swiperInstance.params.pagination.el = paginationEl;
-      if (swiperInstance.pagination) {
-        swiperInstance.pagination.destroy();
-        swiperInstance.pagination.init();
-        swiperInstance.pagination.render();
-        swiperInstance.pagination.update();
-      }
+  const rawOffers =
+    Array.isArray(storeOffers) && storeOffers.length > 0 ? storeOffers : fetchedOffers;
+
+  const dishImages = (menuItems || [])
+    .map((m) => m.imageUrl)
+    .filter(Boolean)
+    .slice(0, 6);
+
+  const carouselOffers = (rawOffers || []).map((o, idx) =>
+    mapOfferToCarousel(o, idx, dishImages)
+  );
+
+  if (carouselOffers.length === 0) return null;
+
+  const handleApplyOrView = (item) => {
+    if (item.rawOffer) {
+      setAppliedOffer(item.rawOffer);
+      toast.success(`Offer "${item.rawOffer.name}" selected!`);
     }
-  }, [swiperInstance, paginationEl]);
-
-  const handleOfferClick = () => {
     setActiveTab("Offers");
-    const newParams = new URLSearchParams(searchParams.toString());
-    newParams.set("tab", "offers");
-    router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
+    if (pathname) {
+      const newParams = new URLSearchParams(searchParams?.toString() || "");
+      newParams.set("tab", "offers");
+      router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
+    }
   };
 
-  const offersEnabled = verifiedRestaurant?.portalSettings?.offers?.enabled !== false;
-  const bannerAnnouncement = verifiedRestaurant?.portalSettings?.offers?.bannerAnnouncement;
-
-  if (!offersEnabled || !carouselOffers || carouselOffers.length === 0) return null;
-
   return (
-    <section className="h-fit space-y-2">
-      {bannerAnnouncement && bannerAnnouncement.trim() && (
-        <div className="bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-xl flex items-center gap-2 text-[11px] font-medium text-primary">
-          <Sparkles size={13} className="shrink-0 animate-pulse" />
-          <span className="truncate">{bannerAnnouncement}</span>
-        </div>
-      )}
-      <Swiper
-        modules={[Pagination, Autoplay]}
-        slidesPerView={1}
-        spaceBetween={12}
-        autoplay={{ delay: 4000, disableOnInteraction: false }}
-        pagination={{
-          clickable: true,
-          el: paginationEl,
-        }}
-        onSwiper={setSwiperInstance}
-        className="offer-swiper rounded-2xl overflow-hidden"
-      >
-        {carouselOffers.map((offer) => {
-          const Icon = getOfferIcon(offer.type);
+    <section aria-label="Special offers">
+      <div className="relative">
+        <Swiper
+          modules={[Pagination, Autoplay]}
+          spaceBetween={12}
+          slidesPerView={1}
+          loop={carouselOffers.length > 1}
+          autoplay={
+            carouselOffers.length > 1
+              ? { delay: 4000, disableOnInteraction: false }
+              : false
+          }
+          pagination={
+            paginationEl
+              ? { el: paginationEl, clickable: true }
+              : false
+          }
+          className="w-full"
+        >
+          {carouselOffers.map((item) => (
+            <SwiperSlide key={item.id}>
+              <article className="relative h-[138px] overflow-hidden rounded-2xl border border-[#EDE6DA] bg-gradient-to-br from-[#FFFDF9] to-[#FDF6EC] px-3.5 py-2.5 shadow-sm flex items-center justify-between">
+                {/* Organic Bottom-Right Cream & Forest-Green Wave SVG */}
+                <svg
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                  viewBox="0 0 360 138"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M168,138 C184,96 226,64 275,68 C312,71 335,54 360,30 L360,138 Z"
+                    fill="#F4E2D0"
+                    opacity="0.85"
+                  />
+                  <path
+                    d="M188,138 C216,102 272,88 326,80 C342,78 352,70 360,58 L360,138 Z"
+                    fill="#4D7A2A"
+                  />
+                </svg>
 
-          return (
-            <SwiperSlide key={offer.id}>
-              <button
-                type="button"
-                onClick={handleOfferClick}
-                className={`w-full text-left bg-gradient-to-br ${offer.gradient} rounded-2xl p-4 flex items-center gap-3.5 relative overflow-hidden active:scale-[0.98] transition-transform shadow-sm`}
-              >
-                {/* Decorative ambient highlights */}
-                <div className="absolute -top-8 -right-8 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
-                <div className="absolute -bottom-6 -right-2 w-16 h-16 rounded-full bg-white/5 pointer-events-none" />
+                {/* Left Offer Copy & Pill */}
+                <div className="relative z-10 flex flex-col justify-between h-full py-0.5 max-w-[61%]">
+                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#DCEAC8] px-2 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wider text-[#1F4E16]">
+                    <Crown size={10} className="text-[#EA6513]" />
+                    <span className="truncate">{item.badgeLabel}</span>
+                  </span>
 
-                {/* Offer Icon Box */}
-                <div className="relative w-11 h-11 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center text-white flex-shrink-0 shadow-inner">
-                  <Icon size={20} />
-                </div>
-
-                {/* Offer Content */}
-                <div className="relative flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="text-[10px] font-bold text-white/95 tracking-wider uppercase bg-white/15 px-2 py-0.5 rounded-md">
-                      {offer.label}
-                    </span>
-                    <span className="text-[10px] font-extrabold text-amber-300 tracking-wide uppercase">
-                      {offer.discount}
-                    </span>
+                  <div className="relative mt-0.5">
+                    <h2 className="font-display text-[19px] font-extrabold leading-none tracking-tight text-[#1F4E16]">
+                      {item.headlinePrefix}{" "}
+                      <span className="text-[#EA6513]">{item.highlight}</span> OFF
+                    </h2>
+                    <p className="mt-1 text-[10px] font-medium text-text-secondary line-clamp-1">
+                      {item.subline}
+                    </p>
                   </div>
-                  <h3 className="text-[14px] font-bold text-white leading-tight mb-0.5 truncate">
-                    {offer.title}
-                  </h3>
-                  <p className="text-[11px] text-white/80 line-clamp-1 leading-snug">
-                    {offer.description}
-                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => handleApplyOrView(item)}
+                    className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full border border-dashed border-[#EA6513] bg-white/90 px-2.5 py-1 text-[9.5px] active:scale-95 transition cursor-pointer"
+                  >
+                    <span className="text-text-muted font-medium">Deal:</span>
+                    <strong className="font-extrabold tracking-wide text-[#EA6513] truncate max-w-[90px]">
+                      {item.tagCode}
+                    </strong>
+                    <Copy size={11} className="text-[#1F4E16] shrink-0" />
+                  </button>
                 </div>
 
-                {/* Action arrow */}
-                <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-white/15 text-white flex-shrink-0">
-                  <ChevronRight size={16} />
+                {/* Right Metallic Dish Bowl & Glossy Orange CTA */}
+                <div className="relative z-10 flex flex-col items-center justify-between h-full py-0.5">
+                  <div className="relative mt-0.5">
+                    <div className="offer-bowl-ring">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.bowlImage}
+                        alt={item.rawOffer?.name || "Special Offer"}
+                        className="h-full w-full rounded-full object-cover"
+                      />
+                    </div>
+                    <Sparkles
+                      size={14}
+                      className="pointer-events-none absolute -top-1 -right-1.5 text-[#1F4E16]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyOrView(item)}
+                    className="offer-cta-glossy rounded-full px-3 py-1 text-[9.5px] font-bold text-white flex items-center gap-1 whitespace-nowrap active:scale-95 transition cursor-pointer"
+                  >
+                    <span>Claim Offer</span>
+                    <span>→</span>
+                  </button>
                 </div>
-              </button>
+              </article>
             </SwiperSlide>
-          );
-        })}
-      </Swiper>
+          ))}
+        </Swiper>
 
-      {carouselOffers.length > 1 && (
-        <div
-          ref={(node) => setPaginationEl(node)}
-          className="offer-pagination flex justify-center items-center gap-1.5 mt-2 min-h-[8px]"
-        />
-      )}
+        {carouselOffers.length > 1 && (
+          <div
+            ref={setPaginationEl}
+            className="offer-pagination mt-2 flex items-center justify-center gap-1.5"
+          />
+        )}
+      </div>
     </section>
   );
 }

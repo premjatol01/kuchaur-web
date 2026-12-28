@@ -1,36 +1,48 @@
 "use client";
 
-import { useMenuOrder } from "@/store/menuOrderStore";
-import { Search, X } from "lucide-react";
 import React from "react";
+import { Search, SlidersHorizontal } from "lucide-react";
+import { useMenuOrder } from "@/store/menuOrderStore";
 
 export default function SearchBar() {
-  const { searchQuery, setSearchQuery } = useMenuOrder();
+  const {
+    searchQuery,
+    openSearch,
+    openFilterSheet,
+    filters,
+    sortBy,
+  } = useMenuOrder();
+
+  const activeFilterCount =
+    Object.values(filters || {}).filter(Boolean).length +
+    (sortBy && sortBy !== "recommended" ? 1 : 0);
 
   return (
-    <div className="relative">
-      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-        <Search size={18} className="text-text-muted" />
-      </div>
-      <input
-        type="text"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        placeholder="Search dishes, drinks..."
-        className="w-full bg-surface-soft border border-transparent rounded-2xl py-3.5 pl-11 pr-10 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-surface focus:border-primary/30 focus:ring-2 focus:ring-primary/10 transition-all"
-      />
-      {searchQuery && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => setSearchQuery("")}
-          className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-text-muted hover:text-text-primary active:scale-90 transition-transform"
-        >
-          <div className="w-6 h-6 rounded-full bg-surface flex items-center justify-center">
-            <X size={14} />
-          </div>
-        </button>
-      )}
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={openSearch}
+        className="flex-1 flex items-center gap-2.5 rounded-xl border border-border bg-white px-3.5 py-2.5 text-left shadow-2xs active:scale-[0.99] transition cursor-pointer"
+      >
+        <Search size={16} strokeWidth={2.2} className="text-text-muted shrink-0" />
+        <span className="flex-1 text-xs text-text-muted truncate">
+          {searchQuery ? searchQuery : "Search dishes, cuisines..."}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={openFilterSheet}
+        aria-label="Open filters and sort"
+        className="relative flex items-center justify-center h-10 w-10 rounded-xl border border-border bg-white text-text-secondary shadow-2xs hover:border-primary/40 active:scale-95 transition shrink-0 cursor-pointer"
+      >
+        <SlidersHorizontal size={16} strokeWidth={2.1} />
+        {activeFilterCount > 0 && (
+          <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-[9px] font-bold text-white flex items-center justify-center">
+            {activeFilterCount}
+          </span>
+        )}
+      </button>
     </div>
   );
 }

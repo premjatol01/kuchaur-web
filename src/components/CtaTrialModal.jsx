@@ -2,6 +2,7 @@
 
 import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import Select from "react-select";
 import {
   X,
@@ -81,7 +82,7 @@ const INDIAN_STATE_OPTIONS = INDIAN_STATES.map((state) => ({
 }));
 
 const PACKAGE_OPTIONS = [
-  { value: "free_trial", label: "🎁 1 Month Free Trial (30 Days • ₹0)" },
+  { value: "free_trial", label: "🎁 1 Month Free Trial (30 Days • ₹0 • New Users)" },
   { value: "Starter", label: "Starter Plan (Up to 10 Tables • ₹499/mo)" },
   { value: "Standard", label: "Pro Growth Plan (Up to 35 Tables • Most Popular • ₹1,499/mo)" },
   { value: "Enterprise", label: "Enterprise Plan (Up to 100 Tables • ₹3,499/mo)" },
@@ -90,7 +91,8 @@ const PACKAGE_OPTIONS = [
 
 const DURATION_OPTIONS = [
   { value: "free_trial", label: "🎁 1 Month Free Trial (30 Days • ₹0 Free)" },
-  { value: "1_month", label: "1 Month (30 Days)" },
+  { value: "3_months", label: "3 Months (90 Days)" },
+  { value: "6_months", label: "6 Months (180 Days)" },
   { value: "12_months", label: "12 Months / 1 Year (Best Value)" },
   { value: "skip", label: "— Skip for now (Decide later) —" },
 ];
@@ -190,8 +192,26 @@ export default function CtaTrialModal({
   isOpen,
   onClose,
   preselectedPlan = "",
-  preselectedDuration = "1_month",
+  preselectedDuration = "3_months",
+  trialEligible = true,
 }) {
+  const normalizePlanValue = (planName) => {
+    const lower = String(planName || "").toLowerCase();
+    if (!trialEligible && (lower.includes("trial") || lower === "free_trial")) {
+      return "Standard";
+    }
+    if (lower.includes("trial") || lower === "free_trial") return "free_trial";
+    if (lower.includes("starter")) return "Starter";
+    if (lower.includes("enterprise")) return "Enterprise";
+    return planName || "Standard";
+  };
+
+  const normalizeDurationValue = (planVal, durVal) => {
+    if (planVal === "free_trial" && trialEligible) return "free_trial";
+    if (durVal === "12_months" || durVal === "6_months" || durVal === "3_months") return durVal;
+    return "3_months";
+  };
+
   const [formData, setFormData] = useState({
     fullName: "",
     restaurantName: "",
@@ -200,13 +220,14 @@ export default function CtaTrialModal({
     city: "",
     state: "Maharashtra",
     restaurantType: "Cafe",
-    package: preselectedPlan || "Standard",
-    duration: preselectedDuration || "1_month",
+    package: "Standard",
+    duration: "3_months",
   });
 
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [showUpgradeLoginCta, setShowUpgradeLoginCta] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -215,25 +236,53 @@ export default function CtaTrialModal({
 
   useEffect(() => {
     if (isOpen) {
+      const nextPkg = normalizePlanValue(preselectedPlan || "Standard");
+      const nextDur = normalizeDurationValue(nextPkg, preselectedDuration || "3_months");
       setFormData((prev) => ({
         ...prev,
-        package: preselectedPlan || prev.package || "Standard",
-        duration: preselectedDuration || prev.duration || "1_month",
+        package: nextPkg,
+        duration: nextDur,
       }));
       setSubmitted(false);
       setErrorMsg("");
+      setShowUpgradeLoginCta(false);
     }
-  }, [preselectedPlan, preselectedDuration, isOpen]);
+  }, [preselectedPlan, preselectedDuration, isOpen, trialEligible]);
 
   if (!isOpen) return null;
+
+  const availablePackages = trialEligible
+    ? PACKAGE_OPTIONS
+    : PACKAGE_OPTIONS.filter((opt) => opt.value !== "free_trial");
+  const availableDurations = trialEligible
+    ? DURATION_OPTIONS
+    : DURATION_OPTIONS.filter((opt) => opt.value !== "free_trial");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
+    setShowUpgradeLoginCta(false);
+
+    if (formData.fullName.trim().length < 2) {
+      setErrorMsg("Please enter your full name (at least 2 characters).");
+      return;
+    }
+    if (formData.restaurantName.trim().length < 2) {
+      setErrorMsg("Please enter your restaurant name (at least 2 characters).");
+      return;
+    }
 
     const cleanPhone = formData.phone.replace(/\D/g, "");
-    if (cleanPhone.length !== 10) {
-      setErrorMsg("Please enter a valid 10-digit mobile / WhatsApp number.");
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setErrorMsg("Please enter a valid 10-digit Indian mobile number starting with 6–9.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      setErrorMsg("Please enter a valid email address.");
+      return;
+    }
+    if (formData.city.trim().length < 2) {
+      setErrorMsg("Please enter a valid city name.");
       return;
     }
 
@@ -244,15 +293,18 @@ export default function CtaTrialModal({
 
       const hasPlan = Boolean(formData.package && formData.package !== "skip");
       const hasDuration = Boolean(formData.duration && formData.duration !== "skip");
+      const requestsFreeTrial =
+        formData.package === "free_trial" || formData.duration === "free_trial";
 
       let durationLabel = "Decide later";
-      if (formData.duration === "1_month") durationLabel = "1 Month (30 Days)";
+      if (formData.duration === "free_trial") durationLabel = "1 Month Free Trial (30 Days)";
+      else if (formData.duration === "3_months") durationLabel = "3 Months (90 Days)";
       else if (formData.duration === "6_months") durationLabel = "6 Months (180 Days)";
       else if (formData.duration === "12_months") durationLabel = "12 Months / 1 Year";
 
       const notesParts = [
         "Website CTA Signup",
-        hasPlan ? `Package: ${formData.package}` : "Package: Skipped (Decide later)",
+        hasPlan ? `Package: ${formData.package === "free_trial" ? "1 Month Free Trial" : formData.package}` : "Package: Skipped (Decide later)",
         hasDuration ? `Duration: ${durationLabel}` : "Duration: Skipped",
         `Type: ${formData.restaurantType}`,
         `Location: ${formData.city.trim()}, ${formData.state.trim()}`,
@@ -262,8 +314,11 @@ export default function CtaTrialModal({
         restaurantName: formData.restaurantName.trim(),
         contactPerson: formData.fullName.trim(),
         phone: cleanPhone,
-        email: formData.email.trim(),
+        email: formData.email.trim().toLowerCase(),
         restaurantType: formData.restaurantType,
+        requestedPackage: formData.package,
+        requestedDuration: formData.duration,
+        trialRequested: requestsFreeTrial,
         address: {
           city: formData.city.trim(),
           state: formData.state.trim(),
@@ -275,7 +330,7 @@ export default function CtaTrialModal({
         activity: [
           {
             date: new Date(),
-            action: `Lead registered via Website CTA as Prospect (${hasPlan ? formData.package : "Package Skipped"}, ${hasDuration ? durationLabel : "Duration Skipped"})`,
+            action: `Lead registered via Website CTA as Prospect (${hasPlan ? (formData.package === "free_trial" ? "1 Month Free Trial" : formData.package) : "Package Skipped"}, ${hasDuration ? durationLabel : "Duration Skipped"})`,
           },
         ],
       };
@@ -291,6 +346,9 @@ export default function CtaTrialModal({
       const data = await res.json();
 
       if (!res.ok) {
+        if (res.status === 409 || data.code === "TRIAL_NOT_ELIGIBLE" || data.code === "TRIAL_ALREADY_REQUESTED") {
+          setShowUpgradeLoginCta(true);
+        }
         throw new Error(data.message || "Failed to submit. Please try again.");
       }
 
@@ -313,7 +371,11 @@ export default function CtaTrialModal({
         <div className="bg-gradient-to-r from-[#d9480f] to-[#f76707] text-white px-5 sm:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-amber-200" />
-            <h3 className="font-bold text-base sm:text-lg">Connect With Us & Start 1-Month Free Trial</h3>
+            <h3 className="font-bold text-base sm:text-lg">
+              {trialEligible
+                ? "Connect With Us & Start 1-Month Free Trial"
+                : "Connect With Us & Choose Your Paid Plan"}
+            </h3>
           </div>
           <button
             onClick={onClose}
@@ -355,13 +417,28 @@ export default function CtaTrialModal({
         ) : (
           <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-3.5 max-h-[82vh] overflow-y-auto">
             <p className="text-xs text-[#786154]">
-              Fill your restaurant details below to connect with our team and activate your 1-Month Free Trial (30 Days full access).
+              {trialEligible
+                ? "Fill your restaurant details below to connect with our team and activate your 1-Month Free Trial (30 Days full access — one-time offer for new restaurants)."
+                : "Fill your restaurant details below to choose a paid subscription plan with our onboarding team."}
             </p>
 
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{errorMsg}</span>
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs space-y-2">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+                {showUpgradeLoginCta && (
+                  <div className="pl-6">
+                    <Link
+                      href="/login"
+                      onClick={onClose}
+                      className="inline-flex items-center gap-1.5 font-bold text-[#d9480f] hover:underline"
+                    >
+                      Sign in to your Restaurant Admin Panel & Upgrade →
+                    </Link>
+                  </div>
+                )}
               </div>
             )}
 
@@ -374,6 +451,7 @@ export default function CtaTrialModal({
                 <input
                   type="text"
                   required
+                  maxLength={50}
                   placeholder="e.g. Rahul Sharma"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
@@ -388,6 +466,7 @@ export default function CtaTrialModal({
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   placeholder="e.g. Spice Symphony Cafe"
                   value={formData.restaurantName}
                   onChange={(e) => setFormData({ ...formData, restaurantName: e.target.value })}
@@ -426,6 +505,7 @@ export default function CtaTrialModal({
                 <input
                   type="email"
                   required
+                  maxLength={100}
                   placeholder="owner@restaurant.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -443,6 +523,7 @@ export default function CtaTrialModal({
                 <input
                   type="text"
                   required
+                  maxLength={50}
                   placeholder="e.g. Mumbai / Jaipur / Bengaluru"
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
@@ -504,9 +585,16 @@ export default function CtaTrialModal({
                   <label className="text-[11px] font-semibold text-[#786154]">Package</label>
                   <Select
                     instanceId="cta-package-select"
-                    options={PACKAGE_OPTIONS}
-                    value={PACKAGE_OPTIONS.find((opt) => opt.value === formData.package) || PACKAGE_OPTIONS[0]}
-                    onChange={(opt) => setFormData({ ...formData, package: opt?.value || "skip" })}
+                    options={availablePackages}
+                    value={availablePackages.find((opt) => opt.value === formData.package) || availablePackages[0]}
+                    onChange={(opt) => {
+                      const val = opt?.value || "skip";
+                      setFormData((prev) => ({
+                        ...prev,
+                        package: val,
+                        duration: val === "free_trial" ? "free_trial" : prev.duration === "free_trial" ? "3_months" : prev.duration,
+                      }));
+                    }}
                     styles={customSelectStyles}
                     menuPortalTarget={isMounted ? document.body : null}
                     menuPosition="fixed"
@@ -522,9 +610,16 @@ export default function CtaTrialModal({
                   </label>
                   <Select
                     instanceId="cta-duration-select"
-                    options={DURATION_OPTIONS}
-                    value={DURATION_OPTIONS.find((opt) => opt.value === formData.duration) || DURATION_OPTIONS[0]}
-                    onChange={(opt) => setFormData({ ...formData, duration: opt?.value || "skip" })}
+                    options={availableDurations}
+                    value={availableDurations.find((opt) => opt.value === formData.duration) || availableDurations[0]}
+                    onChange={(opt) => {
+                      const val = opt?.value || "skip";
+                      setFormData((prev) => ({
+                        ...prev,
+                        duration: val,
+                        package: val === "free_trial" ? "free_trial" : prev.package === "free_trial" ? "Standard" : prev.package,
+                      }));
+                    }}
                     styles={customSelectStyles}
                     menuPortalTarget={isMounted ? document.body : null}
                     menuPosition="fixed"
@@ -550,7 +645,11 @@ export default function CtaTrialModal({
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    <span>Connect to Us & Start 1-Month Free Trial</span>
+                    <span>
+                      {trialEligible
+                        ? "Connect to Us & Start 1-Month Free Trial"
+                        : "Connect to Us & Choose Paid Plan"}
+                    </span>
                   </>
                 )}
               </button>

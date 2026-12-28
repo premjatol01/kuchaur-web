@@ -1,6 +1,6 @@
 "use client";
 
-import { getApiUrl } from "@/utils/apiUrl";
+import { getApiUrl, getRuntimeHostOrigin } from "@/utils/apiUrl";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
@@ -43,6 +43,11 @@ export default function MarketingPage() {
   const [billingCycle, setBillingCycle] = useState("1_month"); // "1_month" | "6_months" | "12_months"
   const [openFaq, setOpenFaq] = useState(null);
   const [maintenanceState, setMaintenanceState] = useState(null);
+  const [accountState, setAccountState] = useState({
+    loggedIn: false,
+    trialEligible: true,
+    adminSubscriptionUrl: "/login",
+  });
 
   useEffect(() => {
     const apiUrl = getApiUrl();
@@ -55,6 +60,53 @@ export default function MarketingPage() {
         }
       })
       .catch(() => {});
+
+    // Check if an existing restaurant admin already has a session -> check Free Trial eligibility
+    const checkRestaurantSession = async () => {
+      try {
+        const localToken = typeof window !== "undefined" ? localStorage.getItem("restaurant_token") : null;
+        const headers = {};
+        if (localToken) headers.Authorization = `Bearer ${localToken}`;
+
+        const sessRes = await fetch(`${apiUrl}/auth/session`, {
+          method: "GET",
+          headers,
+          credentials: "include",
+        });
+        if (!sessRes.ok) return;
+        const sessJson = await sessRes.json();
+        const session = sessJson?.data;
+        if (!sessJson?.success || !session?.token || session?.user?.role !== "restaurant_admin") return;
+
+        const adminBase = process.env.NEXT_PUBLIC_ADMIN_URL || getRuntimeHostOrigin(3002);
+        const queryParams = new URLSearchParams({
+          token: session.token,
+          remember: session.rememberMe ? "1" : "0",
+        });
+        if (session.refreshToken) {
+          queryParams.set("refreshToken", session.refreshToken);
+        }
+        const adminSubUrl = `${adminBase}/subscription?${queryParams.toString()}`;
+
+        const subRes = await fetch(`${apiUrl}/restaurant/subscription`, {
+          headers: { Authorization: `Bearer ${session.token}` },
+        });
+        if (!subRes.ok) {
+          setAccountState({ loggedIn: true, trialEligible: true, adminSubscriptionUrl: adminSubUrl });
+          return;
+        }
+        const subJson = await subRes.json();
+        const eligible = subJson?.data?.trialEligibility?.isEligible;
+        setAccountState({
+          loggedIn: true,
+          trialEligible: typeof eligible === "boolean" ? eligible : true,
+          adminSubscriptionUrl: adminSubUrl,
+        });
+      } catch {
+        // Guest visitor — keep default trial-eligible marketing state
+      }
+    };
+    checkRestaurantSession();
   }, []);
 
   // Modals state
@@ -80,15 +132,16 @@ export default function MarketingPage() {
     billingCycleRef.current = billingCycle;
   }, [billingCycle]);
 
-  // Automatically open CTA form after 10s on website, then recurring every 50s
+  // Automatically open CTA form after 10s on website, then recurring every 50s (new visitors only)
   useEffect(() => {
+    if (accountState.loggedIn && !accountState.trialEligible) return;
     let recurringInterval = null;
 
     const initialTimer = setTimeout(() => {
       // Open if CTA modal is not already open and user is not currently in Automated Demo modal
       if (!isTrialOpenRef.current && !isDemoOpenRef.current) {
         setTrialPlan("Standard");
-        setTrialDuration(billingCycleRef.current || "1_month");
+        setTrialDuration(billingCycleRef.current || "3_months");
         setIsTrialOpen(true);
       }
 
@@ -96,7 +149,7 @@ export default function MarketingPage() {
       recurringInterval = setInterval(() => {
         if (!isTrialOpenRef.current && !isDemoOpenRef.current) {
           setTrialPlan("Standard");
-          setTrialDuration(billingCycleRef.current || "1_month");
+          setTrialDuration(billingCycleRef.current || "3_months");
           setIsTrialOpen(true);
         }
       }, 50000); // 50 seconds
@@ -106,13 +159,17 @@ export default function MarketingPage() {
       clearTimeout(initialTimer);
       if (recurringInterval) clearInterval(recurringInterval);
     };
-  }, []);
+  }, [accountState.loggedIn, accountState.trialEligible]);
 
   const toggleFaq = (index) => {
     setOpenFaq(openFaq === index ? null : index);
   };
 
   const handleOpenTrial = (planName = "Standard", duration = billingCycle) => {
+    if (accountState.loggedIn && !accountState.trialEligible) {
+      window.location.href = accountState.adminSubscriptionUrl;
+      return;
+    }
     setTrialPlan(planName);
     setTrialDuration(duration);
     setIsTrialOpen(true);
@@ -194,7 +251,7 @@ export default function MarketingPage() {
               onClick={() => handleOpenTrial("1 Month Free Trial")}
               className="text-sm font-semibold bg-[#d9480f] hover:bg-[#c93b07] text-white px-4 py-2 rounded-lg shadow-lg shadow-[#d9480f]/25 transition-all hover:shadow-[#d9480f]/40 hover:-translate-y-0.5 cursor-pointer"
             >
-              Start 1-Month Free Trial
+              {accountState.loggedIn && !accountState.trialEligible ? "Upgrade Plan" : "Start 1-Month Free Trial"}
             </button>
           </div>
 
@@ -260,7 +317,7 @@ export default function MarketingPage() {
                 }}
                 className="w-full text-center py-2.5 rounded-lg bg-[#d9480f] font-semibold text-white shadow-md shadow-[#d9480f]/20 cursor-pointer"
               >
-                Start 1-Month Free Trial
+                {accountState.loggedIn && !accountState.trialEligible ? "Upgrade Plan" : "Start 1-Month Free Trial"}
               </button>
             </div>
           </div>
@@ -301,7 +358,7 @@ export default function MarketingPage() {
                 onClick={() => handleOpenTrial("1 Month Free Trial")}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-[#d9480f] hover:bg-[#c93b07] text-white font-bold text-base shadow-xl shadow-[#d9480f]/25 transition-all hover:shadow-[#d9480f]/40 hover:-translate-y-0.5 cursor-pointer"
               >
-                <span>Start 1-Month Free Trial</span>
+                <span>{accountState.loggedIn && !accountState.trialEligible ? "Upgrade Your Plan" : "Start 1-Month Free Trial"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -866,28 +923,50 @@ export default function MarketingPage() {
             </div>
           </div>
 
-          {/* 1 Month Free Trial Hero Banner */}
-          <div className="mb-12 max-w-5xl mx-auto rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 p-6 sm:p-8 text-white shadow-xl shadow-emerald-600/20 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
-            <div className="absolute -right-8 -bottom-8 w-48 h-48 bg-white/10 rounded-full pointer-events-none" />
-            <div className="space-y-2 text-center md:text-left">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold uppercase tracking-wider backdrop-blur-xs">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                Special 30-Day Welcome Offer
+          {/* 1 Month Free Trial Hero Banner (for new accounts) OR Manage Billing Banner (for existing non-trial accounts) */}
+          {accountState.loggedIn && !accountState.trialEligible ? (
+            <div className="mb-12 max-w-5xl mx-auto rounded-3xl bg-gradient-to-r from-[#2b2118] via-[#3c2d21] to-[#2b2118] p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+              <div className="space-y-2 text-center md:text-left">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-amber-200 text-xs font-bold uppercase tracking-wider">
+                  Active Restaurant Account
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black tracking-tight">
+                  Upgrade or Renew Your Subscription
+                </h3>
+                <p className="text-xs sm:text-sm text-white/85 max-w-xl leading-relaxed">
+                  The 1-Month Free Trial is a one-time welcome offer for new restaurants. Manage your active subscription or switch to a paid tier in your admin billing portal.
+                </p>
               </div>
-              <h3 className="text-2xl sm:text-3xl font-black tracking-tight">
-                Get 1 Month 100% Free Trial
-              </h3>
-              <p className="text-xs sm:text-sm text-white/90 max-w-xl leading-relaxed">
-                Experience full access to digital QR ordering, interactive table games, waiter request calls, and branded menus with <strong>zero credit card required</strong>.
-              </p>
+              <a
+                href={accountState.adminSubscriptionUrl}
+                className="px-6 py-3.5 rounded-xl bg-[#d9480f] text-white font-black text-sm shadow-md hover:bg-[#c93b07] transition-all cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Go to Subscription Billing →
+              </a>
             </div>
-            <button
-              onClick={() => handleOpenTrial("1 Month Free Trial")}
-              className="px-6 py-3.5 rounded-xl bg-white text-emerald-800 font-black text-sm shadow-md hover:bg-white/90 transition-all cursor-pointer whitespace-nowrap shrink-0 hover:scale-105 active:scale-95"
-            >
-              Start 1-Month Free Trial →
-            </button>
-          </div>
+          ) : (
+            <div className="mb-12 max-w-5xl mx-auto rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 p-6 sm:p-8 text-white shadow-xl shadow-emerald-600/20 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+              <div className="absolute -right-8 -bottom-8 w-48 h-48 bg-white/10 rounded-full pointer-events-none" />
+              <div className="space-y-2 text-center md:text-left">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold uppercase tracking-wider backdrop-blur-xs">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  New Restaurants Only · One-Time Offer
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black tracking-tight">
+                  Get 1 Month 100% Free Trial
+                </h3>
+                <p className="text-xs sm:text-sm text-white/90 max-w-xl leading-relaxed">
+                  Experience full access to digital QR ordering, interactive table games, waiter request calls, and branded menus with <strong>zero credit card required</strong>.
+                </p>
+              </div>
+              <button
+                onClick={() => handleOpenTrial("1 Month Free Trial")}
+                className="px-6 py-3.5 rounded-xl bg-white text-emerald-800 font-black text-sm shadow-md hover:bg-white/90 transition-all cursor-pointer whitespace-nowrap shrink-0 hover:scale-105 active:scale-95"
+              >
+                Start 1-Month Free Trial →
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto items-stretch">
             {/* Plan 1: Starter Plan */}
@@ -1252,7 +1331,7 @@ export default function MarketingPage() {
                 onClick={() => handleOpenTrial("Standard")}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-[#d9480f] hover:bg-[#c93b07] text-white font-bold text-base shadow-xl shadow-[#d9480f]/30 transition-all hover:-translate-y-0.5 cursor-pointer"
               >
-                <span>Start Free 14-Day Trial</span>
+                <span>{accountState.loggedIn && !accountState.trialEligible ? "Upgrade Your Plan" : "Start 1-Month Free Trial"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <Link
@@ -1338,6 +1417,7 @@ export default function MarketingPage() {
         onClose={() => setIsTrialOpen(false)}
         preselectedPlan={trialPlan}
         preselectedDuration={trialDuration}
+        trialEligible={accountState.trialEligible}
       />
 
       <AutomatedDemoModal

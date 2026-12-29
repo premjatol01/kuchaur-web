@@ -54,7 +54,7 @@ export default function LoginPage() {
       } else if (err === "token_expired") {
         setError("Your 1-day session has expired. Please sign in again.");
       } else if (err === "session_expired") {
-        setError("Your session has expired. Please sign in again.");
+        setError("Your 3-day session expired due to inactivity. Please sign in again.");
       }
       setCheckingSession(false);
       return;
@@ -364,7 +364,7 @@ export default function LoginPage() {
                   className="h-4 w-4 accent-[#d9480f] rounded border-gray-300 cursor-pointer"
                 />
                 <label htmlFor="remember-me" className="ml-2 block text-xs text-[#786154] cursor-pointer">
-                  Remember me (Stay logged in)
+                  Remember me (Stay logged in · 3-day active session)
                 </label>
               </div>
 

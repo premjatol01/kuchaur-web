@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -15,7 +15,6 @@ import {
   Sparkles,
   CheckCircle2,
   AlertCircle,
-  Phone,
 } from "lucide-react";
 import { useMenuOrder, useTableQuote } from "@/store/menuOrderStore";
 import { money, offerBadge } from "@/utils/money";
@@ -128,21 +127,9 @@ const Cart = () => {
     decrement,
     removeItem,
     placeOrder,
-    mobile,
-    setMobileNumber,
     openOffersModal,
     isSubmittingOrder,
   } = useMenuOrder();
-
-  const [mobileInput, setMobileInput] = useState(
-    mobile?.number ? String(mobile.number).replace(/\D/g, "").slice(-10) : ""
-  );
-
-  useEffect(() => {
-    if (mobile?.number) {
-      setMobileInput(String(mobile.number).replace(/\D/g, "").slice(-10));
-    }
-  }, [mobile?.number]);
 
   useTableQuote();
   const appliedOffer = quote?.appliedOffer || null;
@@ -153,31 +140,17 @@ const Cart = () => {
     if (!result.ok) toast.error(result.error);
   };
 
-  const cleanDigits = String(mobileInput || mobile?.number || "").replace(/\D/g, "").slice(-10);
-
   const rawTable = verifiedTable?.tableName || verifiedTable?.tableNo || verifiedTable?.name || (tableName && tableName.length !== 24 ? tableName : null);
   const displayTableName = formatTableName(rawTable, "Table");
 
   const handlePlaceOrder = async () => {
-    if (!mobile?.verified) {
-      if (cleanDigits.length !== 10) {
-        toast.error("Please enter a valid 10-digit mobile number to place your order.");
-        return;
-      }
-      setMobileNumber(cleanDigits);
-      toast.info("Please verify your mobile number with OTP to place your order.");
-      openOffersModal("phone");
-      return;
-    }
-
     const result = await placeOrder({
       subdomain,
       tableId: params?.id || tableId,
     });
     if (!result.ok) {
       if (result.errorType === "MOBILE_NOT_VERIFIED") {
-        toast.info("Please verify your mobile number with OTP first.");
-        openOffersModal("phone");
+        openOffersModal("order", handlePlaceOrder); // the order goes out right after the code is checked
         return;
       }
       toast.error(result.error ?? "Couldn't place the order");
@@ -337,67 +310,6 @@ const Cart = () => {
             )}
           </div>
 
-          {/* Customer Mobile Number (Compulsory) */}
-          <div className="bg-surface rounded-2xl p-4 border border-border-light shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                  <Phone size={15} />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-text-primary flex items-center gap-1">
-                    Mobile Number <span className="text-danger font-black">*</span>
-                  </h4>
-                  <p className="text-[10px] text-text-muted">
-                    Compulsory to track orders & shift tables
-                  </p>
-                </div>
-              </div>
-              {mobile?.verified ? (
-                <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 shrink-0">
-                  <CheckCircle2 size={12} />
-                  Verified
-                </span>
-              ) : (
-                <span className="text-[10px] font-bold text-primary/80 bg-primary/10 px-2 py-0.5 rounded-full shrink-0">
-                  Required
-                </span>
-              )}
-            </div>
-
-            {mobile?.joined && (
-              <p className="text-xs text-text-secondary">
-                This table&apos;s bill is open with +91 {mobile.masked}. Your order will be added to it.
-              </p>
-            )}
-            {!mobile?.joined && <div className="flex items-center bg-surface-soft border border-border focus-within:border-primary rounded-xl px-3 py-2.5 transition-colors">
-              <span className="text-xs font-bold text-text-secondary mr-2 shrink-0 select-none">
-                +91
-              </span>
-              <input
-                type="tel"
-                maxLength={10}
-                placeholder="Enter 10-digit mobile number"
-                value={mobileInput}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, "").slice(0, 10);
-                  setMobileInput(val);
-                  if (setMobileNumber) setMobileNumber(val);
-                }}
-                className="w-full text-xs font-medium bg-transparent outline-none text-text-primary placeholder:text-text-muted"
-              />
-              {cleanDigits.length === 10 && !mobile?.verified && (
-                <button
-                  type="button"
-                  onClick={() => openOffersModal("phone")}
-                  className="text-[11px] font-bold text-primary hover:underline shrink-0 ml-2"
-                >
-                  Verify OTP
-                </button>
-              )}
-            </div>}
-          </div>
-
           {/* Bill Summary */}
           <div className="bg-surface rounded-2xl p-5 border border-border-light shadow-sm">
             <div className="flex items-center gap-2 mb-4">
@@ -479,8 +391,6 @@ const Cart = () => {
                   ? "Orders Paused"
                   : isSubmittingOrder
                   ? "Sending to kitchen..."
-                  : !mobile?.verified
-                  ? cleanDigits.length !== 10 ? "Enter Mobile →" : "Verify Mobile (OTP) →"
                   : "Send order to kitchen →"}
               </span>
             </button>

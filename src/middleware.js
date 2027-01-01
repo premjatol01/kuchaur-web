@@ -20,20 +20,24 @@ export function middleware(req) {
   const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(currentHost) || currentHost.includes(':');
   const isLocalhost = currentHost === 'localhost' || currentHost === '127.0.0.1' || isIpAddress;
 
-  // Detect shared free hosting platforms (Vercel, Render) where wildcard DNS is not available
-  const isVercelOrRender =
+  // Shared free hosting (Vercel, Netlify, Render) has no wildcard DNS
+  const isSharedHost =
     currentHost.endsWith('.vercel.app') ||
+    currentHost.endsWith('.netlify.app') ||
     currentHost.endsWith('.onrender.com');
 
   const isForcedPathMode =
     process.env.NEXT_PUBLIC_ROUTING_MODE === 'path' ||
     process.env.ROUTING_MODE === 'path';
 
-  // ── 1. PATH-BASED ROUTING (Localhost, Vercel, Render, or Forced Path Mode) ──
+  // spice.localhost:3000 always works as a subdomain, whatever the routing mode says
+  const isLocalSubdomain = currentHost.endsWith('.localhost');
+
+  // ── 1. PATH-BASED ROUTING (Localhost, Vercel, Netlify, Render, or Forced Path Mode) ──
   // URL format: https://kuchaur-web.vercel.app/[subdomain]/menu/[id]
   // Next.js maps [subdomain] directly to the folder route parameter.
   // No host rewrites needed!
-  if (isLocalhost || isVercelOrRender || isForcedPathMode) {
+  if (!isLocalSubdomain && (isLocalhost || isSharedHost || isForcedPathMode)) {
     return NextResponse.next();
   }
 
@@ -56,8 +60,14 @@ export function middleware(req) {
     return NextResponse.next();
   }
 
+  // Files from /public (the service worker, icons) are shared, and a path that already names the restaurant is complete
+  const isFile = /\.(js|json|txt|xml|webmanifest|ico|png|jpe?g|svg|webp|gif|mp3|wav|woff2?)$/i.test(url.pathname);
+  if (isFile || url.pathname === `/${subdomain}` || url.pathname.startsWith(`/${subdomain}/`)) {
+    return NextResponse.next();
+  }
+
   // Rewrite subdomain.kuchaur.com/menu/... → /[subdomain]/menu/...
-  return NextResponse.rewrite(new URL(`/${subdomain}${url.pathname}`, req.url));
+  return NextResponse.rewrite(new URL(`/${subdomain}${url.pathname}${url.search}`, req.url));
 }
 
 export const config = {

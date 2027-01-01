@@ -1,7 +1,9 @@
 export function getRuntimeHostOrigin(port) {
   if (typeof window !== "undefined") {
     const protocol = window.location.protocol === "https:" ? "https:" : "http:";
-    return `${protocol}//${window.location.hostname}:${port}`;
+    // spice.localhost and localhost are the same computer
+    const host = window.location.hostname.replace(/^.+\.localhost$/, "localhost");
+    return `${protocol}//${host}:${port}`;
   }
   return `http://localhost:${port}`;
 }

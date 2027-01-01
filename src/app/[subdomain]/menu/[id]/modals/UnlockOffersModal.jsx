@@ -5,6 +5,29 @@ import { toast } from "sonner";
 import { X, ChevronRight, ShieldCheck } from "lucide-react";
 import { useMenuOrder } from "@/store/menuOrderStore";
 
+const COPY = {
+  order: {
+    tag: "Verify your number",
+    title: "Verify once to place your order",
+    text: "We send a code on WhatsApp. After that, everyone at your table can order on the same bill.",
+  },
+  review: {
+    tag: "Verify your number",
+    title: "Verify to submit your review",
+    text: "We send a code on WhatsApp to confirm the review is from you.",
+  },
+  move: {
+    tag: "Verify your number",
+    title: "Verify to move your table",
+    text: "Only the guest whose number the bill is on can move it.",
+  },
+  offers: {
+    tag: "Unlock Table Offers",
+    title: "Get offers made for you",
+    text: "Verify your mobile number to apply offers to your table's bill.",
+  },
+};
+
 const UnlockOffersModal = ({ onClose }) => {
   const { mobile, setMobileNumber, sendOtp, verifyOtp, skipLogin, offersModalContext } =
     useMenuOrder();
@@ -12,6 +35,7 @@ const UnlockOffersModal = ({ onClose }) => {
   const [step, setStep] = useState(
     mobile.otpSent && mobile.number ? "otp" : "phone"
   );
+  const [name, setName] = useState(mobile.name || "");
   const [otpValue, setOtpValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -72,20 +96,21 @@ const UnlockOffersModal = ({ onClose }) => {
   const handleVerify = async () => {
     setSubmitting(true);
     try {
-      const result = await verifyOtp(otpValue);
+      const result = await verifyOtp(otpValue, { name: name.trim() });
       setSubmitting(false);
 
       if (!result.ok) {
         toast.error(result.error || "Verification failed");
         return;
       }
-      const isRepeat = result.data?.customer?.isRepeatCustomer || (result.data?.customer?.totalVisits > 1);
-      if (isRepeat) {
-        toast.success(`Welcome back! You've visited ${result.data?.customer?.totalVisits} times. Offers unlocked!`);
-      } else {
-        toast.success("Welcome! Your mobile number is verified.");
-      }
+      const customer = result.data?.customer;
+      toast.success(
+        customer?.isRepeatCustomer
+          ? `Welcome back! You've visited ${customer.totalVisits} times.`
+          : "Your mobile number is verified."
+      );
       onClose?.();
+      result.next?.(); // carry on with the order or review
     } catch {
       setSubmitting(false);
       toast.error("Something went wrong during verification.");
@@ -97,7 +122,7 @@ const UnlockOffersModal = ({ onClose }) => {
     onClose?.();
   };
 
-  const isReviewContext = offersModalContext === "review";
+  const copy = COPY[offersModalContext] || COPY.offers;
 
   return (
     // Fixed viewport overlay: pins bottom sheet to screen bottom on mobile and prevents scrolling upside
@@ -126,20 +151,28 @@ const UnlockOffersModal = ({ onClose }) => {
             {/* Content Section */}
             <div className="mb-8 pr-8">
               <h3 className="text-[11px] font-bold text-primary uppercase tracking-widest mb-3">
-                {isReviewContext ? "Verify Your Number" : "Unlock Table Offers"}
+                {copy.tag}
               </h3>
               <h2 className="text-2xl leading-tight font-medium text-text-primary mb-4">
-                {isReviewContext ? "Verify to submit review" : "Get offers made for you"}
+                {copy.title}
               </h2>
               <p className="text-text-muted text-sm leading-relaxed">
-                {isReviewContext
-                  ? "Please verify your mobile number on WhatsApp to submit your table review."
-                  : "Login with your mobile number to apply offers and get order updates on WhatsApp."}
+                {copy.text}
               </p>
             </div>
 
             {/* Input Field Section */}
-            <div className="mb-6">
+            <div className="mb-6 space-y-3">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your name (optional)"
+                aria-label="Your name"
+                autoComplete="given-name"
+                maxLength={100}
+                className="w-full border border-primary/40 rounded-xl px-4 py-4 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-primary transition-all"
+              />
               <div className="flex items-center border border-primary/40 rounded-xl overflow-hidden focus-within:ring-1 focus-within:ring-primary transition-all">
                 <div className="bg-surface pl-4 pr-3 py-4 text-text-secondary font-medium text-sm">
                   +91
@@ -166,7 +199,7 @@ const UnlockOffersModal = ({ onClose }) => {
                 disabled={submitting}
                 className="w-full bg-primary hover:bg-primary-hover disabled:opacity-70 text-text-on-primary font-bold rounded-xl py-4 px-6 flex items-center justify-center transition-colors"
               >
-                <span className="text-[15px]">{isReviewContext ? "Verify with WhatsApp" : "Continue with WhatsApp"}</span>
+                <span className="text-[15px]">Continue with WhatsApp</span>
                 <ChevronRight size={18} className="ml-1" strokeWidth={3} />
               </button>
 

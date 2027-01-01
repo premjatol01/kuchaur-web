@@ -31,7 +31,7 @@ export default function ChangeTableModal() {
       setLoading(false);
       if (!result.ok) {
         toast.error(result.error || "Failed to shift table.");
-        if (result.errorType === "MOBILE_NOT_VERIFIED") openOffersModal("phone");
+        if (result.errorType === "MOBILE_NOT_VERIFIED") openOffersModal("move", handleConfirmShift);
         return;
       }
       toast.success(`Table switched to ${toTableName}! Your orders have been moved.`);

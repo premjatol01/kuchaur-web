@@ -86,75 +86,37 @@ const Rating = () => {
 
   const [rating, setRating] = useState(0);
   const [name, setName] = useState(mobile?.name || "");
-  const [mobileNumber, setMobileNumber] = useState(
-    mobile?.number || (typeof window !== "undefined" ? localStorage.getItem("kuchaur_customer_mobile") || "" : "")
-  );
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Fetch approved public reviews and customer's own pending reviews
+  // Accepted reviews, and this guest's own ones that still wait for approval
   useEffect(() => {
-    if (subdomain && fetchPublicReviews) {
-      const activeMobile = mobileNumber || mobile?.number || (typeof window !== "undefined" ? localStorage.getItem("kuchaur_customer_mobile") || "" : "");
-      fetchPublicReviews(subdomain, activeMobile);
-    }
-  }, [subdomain, fetchPublicReviews, mobileNumber, mobile?.number]);
+    if (subdomain) fetchPublicReviews(subdomain);
+  }, [subdomain, fetchPublicReviews, mobile?.verified]);
 
-  // Keep name and mobile synced if mobile profile is known
+  // Fill in the name the guest gave when verifying
   useEffect(() => {
-    if (!name && mobile?.name) {
-      setName(mobile.name);
-    }
-    if (!mobileNumber && mobile?.number) {
-      setMobileNumber(mobile.number);
-    }
-  }, [mobile?.name, mobile?.number]);
-
-  const executeSubmit = async (cleanMobile) => {
-    setSubmitting(true);
-    try {
-      const res = await submitReview({
-        name,
-        rating,
-        comment,
-        mobileNumber: cleanMobile,
-        subdomain,
-      });
-
-      if (res?.ok) {
-        toast.success("Thanks for your review! It has been submitted.");
-        setRating(0);
-        setName("");
-        setComment("");
-        // Immediately refresh reviews so this customer sees their submitted review
-        fetchPublicReviews(subdomain, cleanMobile);
-      } else {
-        toast.error(res?.error || "Failed to submit review");
-      }
-    } catch {
-      toast.error("Failed to submit review. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+    if (mobile?.name) setName((current) => current || mobile.name);
+  }, [mobile?.name]);
 
   const handleSubmit = async () => {
     if (rating === 0) {
       toast.error("Please pick a star rating first");
       return;
     }
+    setSubmitting(true);
+    const res = await submitReview({ name, rating, comment, subdomain });
+    setSubmitting(false);
 
-    const cleanMobile = String(mobileNumber || mobile?.number || "").replace(/\D/g, "").slice(-10);
-    if (!cleanMobile || cleanMobile.length !== 10) {
-      toast.error("Please enter a valid 10-digit mobile number to submit review");
-      return;
+    if (res.ok) {
+      toast.success("Thanks for your review! It has been submitted.");
+      setRating(0);
+      setComment("");
+    } else if (res.errorType === "MOBILE_NOT_VERIFIED") {
+      openOffersModal("review", handleSubmit); // the review is sent right after the code is checked
+    } else {
+      toast.error(res.error);
     }
-
-    if (typeof window !== "undefined") {
-      localStorage.setItem("kuchaur_customer_mobile", cleanMobile);
-    }
-
-    await executeSubmit(cleanMobile);
   };
 
   const handleBack = () => {
@@ -282,22 +244,6 @@ const Rating = () => {
             placeholder="Your name"
             className="w-full bg-surface-soft border border-transparent rounded-xl px-4 py-3 text-sm text-text-primary focus:outline-none focus:bg-surface focus:border-primary/30 focus:ring-2 focus:ring-primary/10 transition-all placeholder:text-text-muted"
           />
-
-          {/* Mobile Number (Mandatory to submit a review) */}
-          <div className="flex items-center bg-surface-soft border border-transparent rounded-xl overflow-hidden focus-within:bg-surface focus-within:border-primary/30 focus-within:ring-2 focus-within:ring-primary/10 transition-all">
-            <span className="pl-4 pr-2 text-xs font-semibold text-text-muted select-none">
-              +91
-            </span>
-            <div className="w-px h-5 bg-border my-auto" />
-            <input
-              type="tel"
-              value={mobileNumber}
-              onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
-              placeholder="Mobile number (required)"
-              maxLength={10}
-              className="w-full bg-transparent px-3 py-3 text-sm text-text-primary focus:outline-none placeholder:text-text-muted"
-            />
-          </div>
 
           <textarea
             value={comment}

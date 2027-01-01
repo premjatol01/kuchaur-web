@@ -297,7 +297,8 @@ export const useMenuOrderStore = create(
       menuLoading: false,
 
       offersModalOpen: false,
-      offersModalContext: "offers",
+      offersModalContext: "offers", // 'order' | 'review' | 'offers' | 'move'
+      afterVerify: null,
       waiterModalOpen: false,
       gamesModalOpen: false,
       mobile: initialMobile,
@@ -495,9 +496,6 @@ export const useMenuOrderStore = create(
         const derived = deriveActiveOrder(session, orders, acknowledgedIds, selectedId);
         const resolvedMobile = resolveMobile(session, get().mobile);
 
-        // Ask for the number as soon as the QR is scanned, unless this table can already order
-        const shouldOpenOffersModal = !resolvedMobile.verified && (resolvedMobile.number || "").length < 10;
-
         // Keep what was picked at this restaurant earlier in this visit
         const restaurantId = String(restaurant?.id || restaurant?._id || "");
         const scope = get().cartScope;
@@ -560,7 +558,6 @@ export const useMenuOrderStore = create(
           favorites: session ? (session.favorites || []).map(String) : sameVisit ? get().favorites || [] : [],
           acknowledgedOrderIds: isNewSession && !hasPrevOrders ? [] : acknowledgedIds,
           mobile: resolvedMobile,
-          offersModalOpen: shouldOpenOffersModal,
           pendingTableShift: shiftData,
           verificationStatus: "success",
           verificationError: null,
@@ -585,6 +582,10 @@ export const useMenuOrderStore = create(
         const derived = deriveActiveOrder(session, orders, acknowledgedIds, selectedId);
         const sessionHistory = deriveSessionOrderHistory(orders);
 
+        // Another guest at the table verified while this phone was being asked for a number
+        const joinedNow = get().offersModalOpen && get().offersModalContext !== "move" && Boolean(session?.hasVerifiedOwner) && !readDinerToken();
+        if (joinedNow) toast.success("Your table is verified. You can go ahead without a code.");
+
         set((state) => ({
           currentSession: session || null,
           sessionOrders: orders || [],
@@ -593,8 +594,7 @@ export const useMenuOrderStore = create(
           orderHistory: sessionHistory,
           favorites: session?.favorites !== undefined ? (session.favorites || []).map(String) : state.favorites,
           mobile: resolveMobile(session, state.mobile),
-          // Another phone at the table may have opened the bill while this one was asking for a number
-          offersModalOpen: session?.hasVerifiedOwner && state.offersModalContext !== "review" ? false : state.offersModalOpen,
+          ...(joinedNow ? { offersModalOpen: false, offersModalContext: "offers", afterVerify: null } : {}),
         }));
       },
 
@@ -775,10 +775,12 @@ export const useMenuOrderStore = create(
       // ---------------------------------------------------------------
       // Offers modal / mobile OTP login
       // ---------------------------------------------------------------
-      openOffersModal: (context = "offers") =>
-        set({ offersModalOpen: true, offersModalContext: context }),
+      // The one place a number is asked for. `afterVerify` is what the guest was doing, such as
+      // placing the order, and runs once the number is verified.
+      openOffersModal: (context = "offers", afterVerify = null) =>
+        set({ offersModalOpen: true, offersModalContext: context, afterVerify }),
       closeOffersModal: () =>
-        set({ offersModalOpen: false, offersModalContext: "offers" }),
+        set({ offersModalOpen: false, offersModalContext: "offers", afterVerify: null }),
       setOffersModalContext: (context) => set({ offersModalContext: context }),
 
       openWaiterModal: () => set({ waiterModalOpen: true }),
@@ -880,7 +882,8 @@ export const useMenuOrderStore = create(
         }
       },
 
-      syncCustomerSession: async ({ name } = {}) => {
+      // `openTable` starts the table's bill on this number, so everyone at the table can order on it.
+      syncCustomerSession: async ({ name, openTable = false } = {}) => {
         const state = get();
         const { ok, json } = await tableApi("/orders/public/session/sync-customer", {
           method: "POST",
@@ -888,6 +891,7 @@ export const useMenuOrderStore = create(
             subdomain: state.verifiedRestaurant?.subdomain,
             tableId: state.tableId,
             name: name || undefined,
+            ...(openTable ? { openTable, offerChoice: state.offerChoice, favorites: state.favorites } : {}),
           },
         });
         if (!ok) {
@@ -909,12 +913,11 @@ export const useMenuOrderStore = create(
                 orderCount: otherActiveTable.orderCount,
               }
             : s.pendingTableShift,
-          offersModalOpen: false,
         }));
         return { ok: true, data: json.data };
       },
 
-      verifyOtp: async (code) => {
+      verifyOtp: async (code, { name = "" } = {}) => {
         const cleanCode = (code || "").trim();
         if (!cleanCode || cleanCode.length < 4) {
           return { ok: false, error: "Enter the verification code sent on WhatsApp" };
@@ -939,22 +942,29 @@ export const useMenuOrderStore = create(
             };
           }
 
+          if (!json.token) {
+            // An older backend checks the code but gives no proof, so every order would be refused.
+            console.error("The server sent no verification token. Deploy the latest backend together with this site.");
+            return { ok: false, error: "Ordering is being updated on the server. Please order with the staff for now." };
+          }
+
           saveDinerToken(json.token);
+          const { offersModalContext, afterVerify } = get();
           set((state) => ({
-            mobile: { ...resolveMobile(state.currentSession, state.mobile), otpSent: false, devCode: undefined },
-            offersModalOpen: false,
+            mobile: { ...resolveMobile(state.currentSession, state.mobile), name: name || state.mobile.name || "", otpSent: false, devCode: undefined },
           }));
 
           // The number is verified now. Linking it to the table can also happen with the order.
-          const linked = await get().syncCustomerSession();
-          return { ok: true, data: linked.data };
+          const linked = await get().syncCustomerSession({ name, openTable: ["order", "offers"].includes(offersModalContext) });
+          set({ offersModalOpen: false, offersModalContext: "offers", afterVerify: null });
+          return { ok: true, data: linked.data, next: afterVerify };
         } catch (err) {
           console.error("verifyOtp error:", err);
           return { ok: false, error: "Network error verifying OTP." };
         }
       },
 
-      skipLogin: () => set({ offersModalOpen: false }),
+      skipLogin: () => get().closeOffersModal(),
 
       logoutMobile: () => {
         saveDinerToken(null);
@@ -1144,75 +1154,50 @@ export const useMenuOrderStore = create(
       // ---------------------------------------------------------------
       // Reviews
       // ---------------------------------------------------------------
-      fetchPublicReviews: async (subdomain, customerMobile) => {
+      fetchPublicReviews: async (subdomain) => {
         if (!subdomain) return;
-        const apiUrl = getApiUrl();
-        const state = get();
-        const mobileToUse = customerMobile || state.mobile?.number || (typeof window !== "undefined" ? localStorage.getItem("kuchaur_customer_mobile") || "" : "");
-        const queryParam = mobileToUse ? `?customerMobile=${encodeURIComponent(mobileToUse)}` : "";
-        try {
-          const res = await fetch(`${apiUrl}/reviews/public/${subdomain}${queryParam}`);
-          const json = await res.json();
-          if (json.success && Array.isArray(json.data)) {
-            set({ reviews: json.data });
-          }
-        } catch (err) {
-          console.warn("Could not fetch public reviews:", err);
-        }
+        const tableId = get().tableId;
+        const { ok, json } = await tableApi(
+          `/reviews/public/${encodeURIComponent(subdomain)}${tableId ? `?tableId=${encodeURIComponent(tableId)}` : ""}`
+        );
+        if (ok && Array.isArray(json.data)) set({ reviews: json.data });
       },
 
-      submitReview: async ({ name, rating, comment, mobileNumber, subdomain }) => {
+      // The server takes the number from this phone's proof, or from the table's verified guest.
+      submitReview: async ({ name, rating, comment, subdomain }) => {
         const state = get();
-        const resolvedSubdomain = subdomain || state.verifiedRestaurant?.subdomain || (typeof window !== "undefined" ? window.location.pathname.split("/")[1] : "");
-        const rawMobile = mobileNumber || state.mobile?.number || (typeof window !== "undefined" ? localStorage.getItem("kuchaur_customer_mobile") || "" : "");
-        const resolvedMobile = String(rawMobile).replace(/\D/g, "").slice(-10);
+        const resolvedSubdomain = subdomain || state.verifiedRestaurant?.subdomain;
+        const notVerified = { ok: false, errorType: "MOBILE_NOT_VERIFIED", error: "Please verify your mobile number to submit your review." };
 
-        if (!resolvedMobile || resolvedMobile.length !== 10) {
-          return { ok: false, error: "Please enter a valid 10-digit mobile number to submit a review." };
+        const mobile = resolveMobile(state.currentSession, state.mobile);
+        if (!mobile.verified) {
+          set({ mobile });
+          return notVerified;
         }
 
-        // Save mobile number in store and local storage
-        if (typeof window !== "undefined") {
-          localStorage.setItem("kuchaur_customer_mobile", resolvedMobile);
-        }
-        if (!state.mobile?.number && get().setMobileNumber) {
-          get().setMobileNumber(resolvedMobile);
-        }
-
-        const rawTable = state.verifiedTable?.tableName || state.verifiedTable?.tableNo || state.verifiedTable?.name || state.tableName || "";
-
-        const payload = {
-          subdomain: resolvedSubdomain,
-          restaurantId: state.verifiedRestaurant?._id || state.verifiedRestaurant?.id,
-          tableId: state.tableId || state.verifiedTable?._id || state.verifiedTable?.id,
-          tableName: rawTable,
-          sessionId: state.currentSession?._id,
-          customerName: name ? name.trim() : (state.mobile?.name || ""),
-          customerMobile: resolvedMobile,
-          rating: Number(rating),
-          comment: comment ? comment.trim() : ""
-        };
-
-        const apiUrl = getApiUrl();
-        try {
-          const res = await fetch(`${apiUrl}/reviews/public`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          const json = await res.json();
-          if (!json.success) {
-            return { ok: false, error: json.message || "Failed to submit review" };
+        const { ok, json } = await tableApi("/reviews/public", {
+          method: "POST",
+          body: {
+            subdomain: resolvedSubdomain,
+            tableId: state.tableId,
+            tableName: state.tableName || "",
+            customerName: (name || state.mobile?.name || "").trim(),
+            rating: Number(rating),
+            comment: (comment || "").trim(),
+          },
+        });
+        if (!ok) {
+          if (json?.errorType === "MOBILE_NOT_VERIFIED") {
+            saveDinerToken(null);
+            set((s) => ({ mobile: { ...s.mobile, verified: false, joined: false, otpSent: false } }));
+            return notVerified;
           }
-
-          // Refresh reviews passing this customer's mobile number so their pending review shows immediately
-          await get().fetchPublicReviews(resolvedSubdomain, resolvedMobile);
-
-          return { ok: true, data: json.data };
-        } catch (err) {
-          console.error("Error submitting review:", err);
-          return { ok: false, error: err.message || "Failed to submit review" };
+          return { ok: false, error: json?.message || "Could not submit your review. Please try again." };
         }
+
+        // Shows this guest's own review at once, while it waits for approval
+        await get().fetchPublicReviews(resolvedSubdomain);
+        return { ok: true, data: json.data };
       },
     }),
     {

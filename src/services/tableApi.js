@@ -2,30 +2,34 @@ import { getApiUrl } from "@/utils/apiUrl";
 
 const TOKEN_KEY = "kuchaur_diner_token";
 
+// Private browsing can block storage. Then the proof lasts until the page is closed.
+let memoryToken = null;
+
 /** The OTP proof for this phone: { token, number }, or null once it is missing or expired. */
 export function readDinerToken() {
   if (typeof window === "undefined") return null;
   try {
-    const saved = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null");
-    if (!saved?.token) return null;
-    const part = saved.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const token = memoryToken || JSON.parse(localStorage.getItem(TOKEN_KEY) || "null")?.token;
+    if (!token) return null;
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
     const { exp, mobile } = JSON.parse(atob(part));
     if (!exp || exp * 1000 < Date.now() + 30000) {
-      localStorage.removeItem(TOKEN_KEY);
+      saveDinerToken(null);
       return null;
     }
-    return { token: saved.token, number: String(mobile) };
+    return { token, number: String(mobile) };
   } catch {
     return null;
   }
 }
 
 export function saveDinerToken(token) {
+  memoryToken = token || null;
   try {
     if (token) localStorage.setItem(TOKEN_KEY, JSON.stringify({ token }));
     else localStorage.removeItem(TOKEN_KEY);
   } catch {
-    // Private browsing can block storage. The guest will be asked for a code again.
+    // Kept in memory only
   }
 }
 

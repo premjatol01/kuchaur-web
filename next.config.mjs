@@ -15,7 +15,7 @@ function getLanIps() {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  allowedDevOrigins: ['localhost', '127.0.0.1', ...getLanIps()],
+  allowedDevOrigins: ['localhost', '*.localhost', '127.0.0.1', ...getLanIps()],
 };
 
 export default nextConfig;

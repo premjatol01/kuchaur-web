@@ -177,28 +177,18 @@ export default function TableSession() {
       toast.error("Please select a star rating first");
       return;
     }
-    const cleanMob = String(mobile?.number || "").replace(/\D/g, "").slice(-10);
-    if (!cleanMob || cleanMob.length !== 10) {
-      setActiveTab("Rating");
-      if (pathname) {
-        const newParams = new URLSearchParams(searchParams?.toString() || "");
-        newParams.set("tab", "rating");
-        router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
-      }
-      toast.info("Please enter your mobile number to submit your review.");
-      return;
-    }
     setSubmittingRating(true);
     const res = await submitReview({
       rating: inlineRating,
       comment: inlineNote.trim(),
-      mobileNumber: cleanMob,
     });
     setSubmittingRating(false);
     if (res?.ok) {
       toast.success(`Thanks for rating us ${inlineRating}★!`);
       setInlineRating(0);
       setInlineNote("");
+    } else if (res?.errorType === "MOBILE_NOT_VERIFIED") {
+      openOffersModal("review", handleSubmitInlineRating);
     } else {
       toast.error(res?.error || "Could not submit review right now.");
     }

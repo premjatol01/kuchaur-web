@@ -1,8 +1,7 @@
 "use client";
 
-import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useEffect, useCallback } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import Footer from "@/components/menuComp/Footer";
 import Header from "@/components/menuComp/Header";
@@ -17,11 +16,13 @@ import FilterSheetModal from "./[id]/modals/FilterSheetModal";
 import DishDetailSheet from "./[id]/modals/DishDetailSheet";
 import ChangeTableModal from "@/components/menuComp/ChangeTableModal";
 import { connectTableSocket, disconnectTableSocket } from "@/services/socket";
+import { tableApi } from "@/services/tableApi";
 import { registerCustomerServiceWorker, dispatchCustomerNotification } from "@/utils/customerNotification";
 import { toast } from "sonner";
 
 export default function MenuLayout({ children }) {
   const params = useParams();
+  const router = useRouter();
   const {
     offersModalOpen,
     closeOffersModal,
@@ -60,26 +61,20 @@ export default function MenuLayout({ children }) {
     setError(null);
     setVerificationLoading();
 
-    const apiUrl = getApiUrl();
-    const currentMobile = useMenuOrderStore.getState().mobile?.number;
-    const mobQuery = currentMobile ? `?customerMobile=${encodeURIComponent(currentMobile)}` : "";
-
     try {
-      const res = await fetch(
-        `${apiUrl}/restaurants/verify-table/${encodeURIComponent(subdomain)}/${encodeURIComponent(tableId)}${mobQuery}`,
-        { cache: "no-store" }
+      const { ok, status, json } = await tableApi(
+        `/restaurants/verify-table/${encodeURIComponent(subdomain)}/${encodeURIComponent(tableId)}`
       );
+      if (status === 0) throw new Error("No answer from the server");
 
-      const json = await res.json().catch(() => null);
-
-      if (!res.ok || !json?.success) {
-        const isMaintenance = res.status === 503 || json?.isMaintenance || json?.errorType === "MAINTENANCE_MODE";
+      if (!ok) {
+        const isMaintenance = status === 503 || json?.isMaintenance || json?.errorType === "MAINTENANCE_MODE";
         const errPayload = {
           errorType:
             json?.errorType ||
-            (isMaintenance ? "MAINTENANCE_MODE" : res.status === 404 ? "TABLE_NOT_FOUND" : "VERIFICATION_FAILED"),
+            (isMaintenance ? "MAINTENANCE_MODE" : status === 404 ? "TABLE_NOT_FOUND" : "VERIFICATION_FAILED"),
           message:
-            json?.message || `Unable to verify table session (HTTP ${res.status}).`,
+            json?.message || `Unable to verify table session (HTTP ${status}).`,
         };
         setError(errPayload);
         setVerificationError(errPayload);
@@ -253,11 +248,10 @@ export default function MenuLayout({ children }) {
           }
         }
       },
-      onCustomerSynced: (data) => {
-        if (data?.customerMobile) {
-          useMenuOrderStore.getState().handleCustomerSynced(data);
-          toast.success("Mobile number verified & linked to this table!");
-        }
+      onTableShifted: (data) => {
+        if (!data?.toTableId || String(data.toTableId) === String(params?.id)) return;
+        toast.info(`Your table was moved to ${data.toTableName || "another table"}.`);
+        router.replace(`/${params?.subdomain}/menu/${encodeURIComponent(data.toTableId)}`);
       },
       onFavoritesUpdated: (data) => {
         if (data?.favorites) {
@@ -319,7 +313,7 @@ export default function MenuLayout({ children }) {
       clearInterval(fallbackInterval);
       disconnectTableSocket(resolvedTableId);
     };
-  }, [params?.subdomain, params?.id, error]);
+  }, [params?.subdomain, params?.id, error, router]);
 
   if (loading) {
     return (

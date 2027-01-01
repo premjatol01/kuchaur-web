@@ -1,6 +1,5 @@
 "use client";
 
-import { getApiUrl } from "@/utils/apiUrl";
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -18,7 +17,8 @@ import {
   AlertCircle,
   Phone,
 } from "lucide-react";
-import { useMenuOrder } from "@/store/menuOrderStore";
+import { useMenuOrder, useTableQuote } from "@/store/menuOrderStore";
+import { money, offerBadge } from "@/utils/money";
 import PageHeader from "@/components/menuComp/PageHeader";
 import EmptyState from "@/components/menuComp/EmptyState";
 import { motion, AnimatePresence } from "framer-motion";
@@ -52,7 +52,7 @@ function OrderItem({ item, onIncrement, onDecrement, onRemove }) {
             </h3>
           </div>
           <p className="text-[11px] text-text-muted mt-0.5">
-            {item.variantName ? `${item.variantName} · ` : ""}₹{item.price} × {item.quantity}
+            {item.variantName ? `${item.variantName} · ` : ""}{money(item.price)} × {item.quantity}
           </p>
         </div>
       </div>
@@ -81,7 +81,7 @@ function OrderItem({ item, onIncrement, onDecrement, onRemove }) {
         </div>
 
         <span className="text-xs font-extrabold text-text-primary min-w-[44px] text-right">
-          ₹{item.price * item.quantity}
+          {money(item.price * item.quantity)}
         </span>
 
         <button
@@ -94,6 +94,15 @@ function OrderItem({ item, onIncrement, onDecrement, onRemove }) {
         </button>
       </div>
     </motion.div>
+  );
+}
+
+function BillRow({ label, value, highlight }) {
+  return (
+    <div className={`flex justify-between gap-3 text-sm ${highlight ? "text-primary font-medium" : ""}`}>
+      <span className={highlight ? "" : "text-text-secondary"}>{label}</span>
+      <span className={highlight ? "font-bold" : "font-semibold text-text-primary"}>{value}</span>
+    </div>
   );
 }
 
@@ -111,13 +120,9 @@ const Cart = () => {
     verifiedRestaurant,
     cartItems,
     subtotal,
-    offerDiscount,
-    finalTotal,
-    appliedOffer,
-    isOfferApplied,
-    applyOffer,
-    removeOffer,
-    setAppliedOffer,
+    quote,
+    quoteStatus,
+    chooseOffer,
     setActiveTab,
     increment,
     decrement,
@@ -126,8 +131,6 @@ const Cart = () => {
     mobile,
     setMobileNumber,
     openOffersModal,
-    activeOrder,
-    currentSession,
     isSubmittingOrder,
   } = useMenuOrder();
 
@@ -141,54 +144,27 @@ const Cart = () => {
     }
   }, [mobile?.number]);
 
+  useTableQuote();
+  const appliedOffer = quote?.appliedOffer || null;
+  const alreadyOrdered = quote ? Math.max(0, Math.round((quote.subtotal - subtotal) * 100) / 100) : 0;
+
+  const changeOffer = async (mode) => {
+    const result = await chooseOffer(mode);
+    if (!result.ok) toast.error(result.error);
+  };
+
   const cleanDigits = String(mobileInput || mobile?.number || "").replace(/\D/g, "").slice(-10);
 
   const rawTable = verifiedTable?.tableName || verifiedTable?.tableNo || verifiedTable?.name || (tableName && tableName.length !== 24 ? tableName : null);
   const displayTableName = formatTableName(rawTable, "Table");
 
-  // If no offer is selected, check eligibility and auto-suggest the best qualified offer (strictly requires verified phone)
-  useEffect(() => {
-    const hasPhone = mobile?.verified || (cleanDigits.length >= 10);
-    if (!subdomain || cartItems.length === 0 || appliedOffer || !hasPhone) return;
-
-    const apiUrl = getApiUrl();
-    const tableSpend = (currentSession?.subtotal ?? activeOrder?.total ?? 0) + subtotal;
-
-    fetch(`${apiUrl}/public/offers/check-eligibility`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        restaurantId: subdomain,
-        mobile: cleanDigits.length === 10 ? cleanDigits : null,
-        currentOrderTotal: tableSpend,
-        items: cartItems
-      })
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json?.success && Array.isArray(json.data)) {
-          const eligibleOffers = json.data.filter((o) => o.isEligible);
-          if (eligibleOffers.length > 0) {
-            eligibleOffers.sort((a, b) => (b.potentialDiscount || 0) - (a.potentialDiscount || 0));
-            setAppliedOffer(eligibleOffers[0]);
-          }
-        }
-      })
-      .catch(() => {});
-  }, [subdomain, cartItems.length, appliedOffer, subtotal, activeOrder?.total, cleanDigits, setAppliedOffer]);
-
   const handlePlaceOrder = async () => {
-    if (!cleanDigits || cleanDigits.length !== 10) {
-      toast.error("Please enter a valid 10-digit mobile number to place your order.");
-      return;
-    }
-
-    if (setMobileNumber) {
-      setMobileNumber(cleanDigits);
-    }
-
-    // Strictly enforce mobile verification before ordering
     if (!mobile?.verified) {
+      if (cleanDigits.length !== 10) {
+        toast.error("Please enter a valid 10-digit mobile number to place your order.");
+        return;
+      }
+      setMobileNumber(cleanDigits);
       toast.info("Please verify your mobile number with OTP to place your order.");
       openOffersModal("phone");
       return;
@@ -197,7 +173,6 @@ const Cart = () => {
     const result = await placeOrder({
       subdomain,
       tableId: params?.id || tableId,
-      mobile: cleanDigits,
     });
     if (!result.ok) {
       if (result.errorType === "MOBILE_NOT_VERIFIED") {
@@ -210,14 +185,6 @@ const Cart = () => {
     }
     toast.success("Order placed! Track it on the Table tab.");
     setActiveTab("Table");
-  };
-
-  const getDiscountBadgeText = () => {
-    if (!appliedOffer) return "";
-    if (appliedOffer.benefit?.type === "flat") {
-      return `₹${appliedOffer.benefit.value} OFF`;
-    }
-    return `${appliedOffer.benefit?.value || 0}% OFF`;
   };
 
   const handleBack = () => {
@@ -300,7 +267,7 @@ const Cart = () => {
 
           {/* Offers & Promos Card */}
           <div className="bg-surface rounded-2xl p-4 border border-border-light shadow-sm">
-            {appliedOffer && isOfferApplied ? (
+            {appliedOffer ? (
               <div className="flex items-center justify-between bg-primary/10 border border-primary/20 rounded-xl p-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white shrink-0">
@@ -308,42 +275,30 @@ const Cart = () => {
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-primary truncate">
-                      {appliedOffer.name} ({getDiscountBadgeText()})
+                      {appliedOffer.name} ({offerBadge(appliedOffer)})
                     </p>
                     <p className="text-[11px] text-primary/80 font-medium">
-                      Saving ₹{offerDiscount} on this bill
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={removeOffer}
-                    className="text-xs font-bold text-danger hover:underline px-2 py-1"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            ) : appliedOffer && !isOfferApplied ? (
-              <div className="flex items-center justify-between bg-surface-soft border border-border rounded-xl p-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Tag size={16} className="text-text-muted shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-text-primary truncate">
-                      {appliedOffer.name} ({getDiscountBadgeText()})
-                    </p>
-                    <p className="text-[11px] text-text-muted">
-                      Offer available for your order
+                      Saving {money(quote.offerDiscount)} on your table&apos;s bill
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={applyOffer}
-                  className="text-xs font-bold text-primary hover:underline px-2 py-1"
+                  onClick={() => changeOffer("removed")}
+                  className="min-h-11 text-xs font-bold text-danger hover:underline px-2 py-1 shrink-0"
                 >
-                  Apply
+                  Remove
+                </button>
+              </div>
+            ) : quote?.offerMode === "removed" ? (
+              <div className="flex items-center justify-between bg-surface-soft border border-border rounded-xl p-3">
+                <p className="text-xs font-bold text-text-primary">No offer on this bill</p>
+                <button
+                  type="button"
+                  onClick={() => changeOffer("auto")}
+                  className="min-h-11 text-xs font-bold text-primary hover:underline px-2 py-1"
+                >
+                  Use the best offer
                 </button>
               </div>
             ) : (
@@ -398,7 +353,7 @@ const Cart = () => {
                   </p>
                 </div>
               </div>
-              {mobile?.verified && cleanDigits.length === 10 ? (
+              {mobile?.verified ? (
                 <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 shrink-0">
                   <CheckCircle2 size={12} />
                   Verified
@@ -410,7 +365,12 @@ const Cart = () => {
               )}
             </div>
 
-            <div className="flex items-center bg-surface-soft border border-border focus-within:border-primary rounded-xl px-3 py-2.5 transition-colors">
+            {mobile?.joined && (
+              <p className="text-xs text-text-secondary">
+                This table&apos;s bill is open with +91 {mobile.masked}. Your order will be added to it.
+              </p>
+            )}
+            {!mobile?.joined && <div className="flex items-center bg-surface-soft border border-border focus-within:border-primary rounded-xl px-3 py-2.5 transition-colors">
               <span className="text-xs font-bold text-text-secondary mr-2 shrink-0 select-none">
                 +91
               </span>
@@ -435,7 +395,7 @@ const Cart = () => {
                   Verify OTP
                 </button>
               )}
-            </div>
+            </div>}
           </div>
 
           {/* Bill Summary */}
@@ -448,23 +408,21 @@ const Cart = () => {
             </div>
 
             <div className="space-y-2.5 mb-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-text-secondary">Subtotal</span>
-                <span className="font-semibold text-text-primary">
-                  ₹{subtotal}
-                </span>
-              </div>
-
-              {offerDiscount > 0 && isOfferApplied && (
-                <div className="flex justify-between text-sm text-primary font-medium">
-                  <span className="flex items-center gap-1.5">
-                    <Tag size={13} />
-                    Offer Discount ({getDiscountBadgeText()})
-                  </span>
-                  <span className="font-bold">
-                    -₹{offerDiscount}
-                  </span>
-                </div>
+              <BillRow label="This order" value={money(subtotal)} />
+              {quote && (
+                <>
+                  {alreadyOrdered > 0 && <BillRow label="Already ordered at this table" value={money(alreadyOrdered)} />}
+                  {quote.offerDiscount > 0 && (
+                    <BillRow label={`${appliedOffer?.name || "Offer"} (${offerBadge(appliedOffer)})`} value={`-${money(quote.offerDiscount)}`} highlight />
+                  )}
+                  {quote.gst > 0 && (
+                    <>
+                      <BillRow label={`CGST ${quote.rate / 2}%${quote.chargeType === "inclusive" ? " (included)" : ""}`} value={money(quote.cgst)} />
+                      <BillRow label={`SGST ${quote.rate / 2}%${quote.chargeType === "inclusive" ? " (included)" : ""}`} value={money(quote.sgst)} />
+                    </>
+                  )}
+                  {quote.roundOff !== 0 && <BillRow label="Round off" value={money(quote.roundOff)} />}
+                </>
               )}
             </div>
 
@@ -484,25 +442,21 @@ const Cart = () => {
               <div className="flex justify-between items-center">
                 <div>
                   <span className="text-base font-bold text-text-primary block">
-                    Total
+                    {alreadyOrdered > 0 ? "Table bill after this order" : "Total"}
                   </span>
-                  {offerDiscount > 0 && isOfferApplied && (
+                  {quote?.offerDiscount > 0 && (
                     <span className="text-[11px] text-primary font-medium flex items-center gap-1">
                       <CheckCircle2 size={12} />
-                      You save ₹{offerDiscount} on this order
+                      You save {money(quote.offerDiscount)}
                     </span>
                   )}
-                </div>
-                <div className="text-right">
-                  {offerDiscount > 0 && isOfferApplied && (
-                    <span className="text-xs text-text-muted line-through mr-2">
-                      ₹{subtotal}
-                    </span>
+                  {!quote && quoteStatus === "error" && (
+                    <span className="text-[11px] text-text-muted">Offers and taxes are added to the table&apos;s bill</span>
                   )}
-                  <span className="text-xl font-extrabold text-text-primary">
-                    ₹{finalTotal}
-                  </span>
                 </div>
+                <span className="text-xl font-extrabold text-text-primary">
+                  {money(quote ? quote.total : subtotal)}
+                </span>
               </div>
             </div>
 
@@ -514,10 +468,10 @@ const Cart = () => {
             >
               <div className="text-left">
                 <span className="block text-sm font-extrabold leading-none">
-                  ₹{finalTotal}
+                  {money(subtotal)}
                 </span>
                 <span className="text-[9.5px] font-normal text-orange-100 uppercase tracking-wider">
-                  Order Total
+                  This order
                 </span>
               </div>
               <span className="text-sm font-bold">
@@ -525,10 +479,8 @@ const Cart = () => {
                   ? "Orders Paused"
                   : isSubmittingOrder
                   ? "Sending to kitchen..."
-                  : cleanDigits.length !== 10
-                  ? "Enter Mobile →"
                   : !mobile?.verified
-                  ? "Verify Mobile (OTP) →"
+                  ? cleanDigits.length !== 10 ? "Enter Mobile →" : "Verify Mobile (OTP) →"
                   : "Send order to kitchen →"}
               </span>
             </button>

@@ -9,7 +9,7 @@ const SOCKET_URL = getBackendOrigin();
 /**
  * Connects customer browser to Socket.io and joins the table room.
  * @param {string} tableId - The MongoDB _id or identifier of the verified table.
- * @param {object} callbacks - { onSessionUpdated, onSessionCompleted, onOrderCreated }
+ * @param {object} callbacks - { onSessionUpdated, onSessionCompleted, onTableShifted, onFavoritesUpdated, onWaiterAcknowledged }
  */
 export function connectTableSocket(tableId, callbacks = {}) {
   if (socket && socket.connected) {
@@ -23,7 +23,7 @@ export function connectTableSocket(tableId, callbacks = {}) {
     transports: ["websocket", "polling"],
     withCredentials: true,
     reconnection: true,
-    reconnectionAttempts: 10,
+    reconnectionAttempts: Infinity,
     reconnectionDelay: 2000,
   });
 
@@ -37,8 +37,8 @@ export function connectTableSocket(tableId, callbacks = {}) {
     socket.on("session:updated", callbacks.onSessionUpdated);
   }
 
-  if (callbacks.onCustomerSynced) {
-    socket.on("session:customer_synced", callbacks.onCustomerSynced);
+  if (callbacks.onTableShifted) {
+    socket.on("table:shifted", callbacks.onTableShifted);
   }
 
   if (callbacks.onFavoritesUpdated) {

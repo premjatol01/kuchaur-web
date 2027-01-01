@@ -18,7 +18,9 @@ import {
   BadgePercent,
   RotateCcw,
 } from "lucide-react";
-import { useMenuOrder, useMenuOrderStore } from "@/store/menuOrderStore";
+import { useMenuOrder } from "@/store/menuOrderStore";
+import { tableApi } from "@/services/tableApi";
+import { money, offerBadge } from "@/utils/money";
 import PageHeader from "@/components/menuComp/PageHeader";
 import EmptyState from "@/components/menuComp/EmptyState";
 import OrderAlertsBanner from "@/components/menuComp/OrderAlertsBanner";
@@ -59,6 +61,15 @@ const statusLabel = {
   processing: "Preparing",
 };
 
+function BillLine({ label, value, highlight }) {
+  return (
+    <div className="flex justify-between gap-3 text-sm">
+      <span className="text-text-secondary">{label}</span>
+      <span className={`font-semibold ${highlight ? "text-primary" : "text-text-primary"}`}>{value}</span>
+    </div>
+  );
+}
+
 export default function TableSession() {
   const { 
     tableId, 
@@ -75,10 +86,7 @@ export default function TableSession() {
     addItem,
     getItemById,
     mobile,
-    isOfferApplied,
-    appliedOffer,
-    removeOffer,
-    applyOffer,
+    chooseOffer,
     openOffersModal,
     openWaiterModal,
     offers,
@@ -103,53 +111,28 @@ export default function TableSession() {
       : STEPS.findIndex((s) => s.key === activeOrder.status)
     : -1;
 
-  // Real consolidated items total for this active table session (combines all rounds)
-  const sessionItemsTotal = (sessionOrders || []).reduce(
-    (sum, o) => sum + (Number(o.subtotal) || Number(o.total) || 0),
-    0
-  );
-  const itemTotal = currentSession?.subtotal || sessionItemsTotal || activeOrder?.subtotal || activeOrder?.total || 0;
-  
+  // The server works out one bill for the whole table, so every phone and the counter show the same one
+  const bill = currentSession;
   const gstSettings = verifiedRestaurant?.gstSettings;
-  const isGstEnabled = gstSettings?.enabled !== undefined ? Boolean(gstSettings.enabled) : (Boolean(currentSession?.gst && currentSession.gst > 0));
-  const gstRate = Number(gstSettings?.percentage ?? 5);
-  const chargeType = gstSettings?.chargeType || "exclusive";
+  const gstInclusive = gstSettings?.chargeType === "inclusive";
+  const appliedOffer = bill?.appliedOffer || null;
+  const otherDiscount = Math.max(0, Math.round(((bill?.discount || 0) - (bill?.offerDiscount || 0)) * 100) / 100);
+  const [billBusy, setBillBusy] = useState(false);
 
-  let gstAmount = 0;
-  if (currentSession?.gst !== undefined && currentSession?.gst !== null) {
-    gstAmount = currentSession.gst;
-  } else if (isGstEnabled && gstRate > 0) {
-    if (chargeType === "inclusive") {
-      gstAmount = Math.round(Math.max(0, itemTotal) * (gstRate / (100 + gstRate)));
-    } else {
-      gstAmount = Math.round(Math.max(0, itemTotal) * (gstRate / 100));
-    }
-  }
-  
-  const offerToUse = currentSession?.appliedOffer || appliedOffer || activeOrder?.appliedOffer;
-  const promoName = offerToUse ? offerToUse.name : "Special Offer";
-  const promoDescription = offerToUse?.benefit?.type === "flat"
-    ? `Flat ₹${offerToUse.benefit.value} off on your order`
-    : `${offerToUse?.benefit?.value || 10}% off your order`;
+  const handleRemoveOffer = async () => {
+    const result = await chooseOffer("removed");
+    if (!result.ok) toast.error(result.error);
+  };
 
-  const discount = isOfferApplied && offerToUse
-    ? (offerToUse.benefit?.type === "flat"
-        ? Math.min(Number(offerToUse.benefit.value) || 0, itemTotal)
-        : Math.round((itemTotal * (Number(offerToUse.benefit?.value) || 0)) / 100))
-    : (currentSession?.discount || activeOrder?.discount || 0);
-
-  const grandTotal = (currentSession?.total !== undefined && currentSession?.total !== null && !isOfferApplied)
-    ? currentSession.total
-    : Math.max(itemTotal + (chargeType === "inclusive" ? 0 : gstAmount) - discount, 0);
-  const isMobileRequired = isOfferApplied;
-
-  const handleApplyPromo = () => {
-    if (!mobile.verified) {
-      toast.info("Please verify your mobile number to avail offers.");
-      openOffersModal();
-      return;
-    }
-    applyOffer();
+  const handleRequestBill = async () => {
+    setBillBusy(true);
+    const { ok, json } = await tableApi("/orders/public/request-waiter", {
+      method: "POST",
+      body: { subdomain: verifiedRestaurant?.subdomain, tableId, serviceType: "Request Bill & Pay", billRequest: true },
+    });
+    setBillBusy(false);
+    if (ok) toast.success(json.message);
+    else toast.error(json?.message || "Could not ask for the bill. Please go to the counter.");
   };
 
   const handleReceiveOrder = () => {
@@ -342,7 +325,7 @@ export default function TableSession() {
                     {statusLabel[activeOrder.status] || "Active"}
                   </span>
                   <span className="text-xl font-extrabold text-text-primary">
-                    ₹{activeOrder.total}
+                    {money(activeOrder.total)}
                   </span>
                 </div>
               </div>
@@ -422,7 +405,7 @@ export default function TableSession() {
                         )}
                       </span>
                       <span className="text-text-primary font-semibold shrink-0">
-                        ₹{(item.price || 0) * (item.quantity || 1)}
+                        {money((item.price || 0) * (item.quantity || 1))}
                       </span>
                     </div>
                   ))}
@@ -493,7 +476,7 @@ export default function TableSession() {
                     >
                       <div className="flex justify-between items-start mb-2.5">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold text-text-primary">Round #{idx + 1} (Order #{orderNum})</p>
+                          <p className="text-sm font-bold text-text-primary">Round #{idx + 1} (Order #{String(orderNum).replace(/^#/, "")})</p>
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                             isOrderServed
                               ? "bg-success-light text-primary"
@@ -509,7 +492,7 @@ export default function TableSession() {
                             </span>
                           )}
                         </div>
-                        <span className="text-sm font-bold text-text-primary">₹{order.total}</span>
+                        <span className="text-sm font-bold text-text-primary">{money(order.total)}</span>
                       </div>
                       <div className="space-y-1.5 bg-surface-soft/40 rounded-xl p-3 border border-border-light/50">
                         {(order.items || []).map((item, itemIdx) => {
@@ -527,7 +510,7 @@ export default function TableSession() {
                                 )}
                               </span>
                               <span className="text-text-primary font-medium shrink-0">
-                                ₹{item.price * liveQty}
+                                {money(item.price * liveQty)}
                               </span>
                             </div>
                           );
@@ -541,7 +524,7 @@ export default function TableSession() {
           )}
 
           {/* Offer Section — only shown if restaurant offers exist or offer is applied */}
-          {isOfferApplied ? (
+          {appliedOffer ? (
             <div className="bg-surface rounded-2xl p-4 border border-border-light shadow-sm">
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="w-9 h-9 rounded-xl bg-success-light flex items-center justify-center">
@@ -549,17 +532,17 @@ export default function TableSession() {
                 </div>
                 <div className="flex-1">
                   <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
-                    {promoName} applied
+                    {appliedOffer.name} applied
                   </span>
                   <p className="text-[11px] text-text-muted">
-                    {promoDescription}
+                    {offerBadge(appliedOffer)} on your table&apos;s bill
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-bold text-primary">
-                    -₹{discount}
+                    -{money(bill.offerDiscount)}
                   </span>
-                  <button onClick={removeOffer} className="p-1.5 hover:bg-danger/10 text-text-muted hover:text-danger rounded-full transition-colors active:scale-95 cursor-pointer">
+                  <button type="button" aria-label="Remove offer" onClick={handleRemoveOffer} className="p-1.5 hover:bg-danger/10 text-text-muted hover:text-danger rounded-full transition-colors active:scale-95 cursor-pointer">
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -612,7 +595,7 @@ export default function TableSession() {
                 </div>
                 <button
                   type="button"
-                  onClick={openOffersModal}
+                  onClick={() => openOffersModal("offers")}
                   className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] text-text-on-primary font-bold text-xs rounded-xl py-3 flex items-center justify-center gap-2 transition-all shadow-md shadow-primary/20"
                 >
                   <MessageCircle size={15} />
@@ -627,10 +610,10 @@ export default function TableSession() {
                   </div>
                   <div className="flex-1">
                     <h3 className="text-sm font-bold text-text-primary">
-                      Mobile Verified
+                      {mobile.joined ? "Ordering on this table's bill" : "Mobile Verified"}
                     </h3>
                     <p className="text-xs font-semibold text-primary">
-                      +91 {mobile.number}
+                      +91 {mobile.masked || mobile.number}
                     </p>
                   </div>
                   <span className="text-[10px] font-bold text-primary bg-success-light px-2.5 py-1 rounded-full uppercase tracking-wider">
@@ -654,29 +637,16 @@ export default function TableSession() {
             </div>
 
             <div className="space-y-3 mb-5">
-              <div className="flex justify-between text-sm">
-                <span className="text-text-secondary font-medium">Items Total</span>
-                <span className="font-semibold text-text-primary">₹{itemTotal}</span>
-              </div>
-
-              {isGstEnabled && gstAmount > 0 && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-text-secondary">
-                    Taxes (GST {gstRate}%{chargeType === "inclusive" ? " incl." : ""})
-                  </span>
-                  <span className="font-medium text-text-primary">₹{gstAmount}</span>
-                </div>
+              <BillLine label="Items Total" value={money(bill?.subtotal)} />
+              {bill?.offerDiscount > 0 && <BillLine label="Offer discount" value={`-${money(bill.offerDiscount)}`} highlight />}
+              {otherDiscount > 0 && <BillLine label="Discount" value={`-${money(otherDiscount)}`} highlight />}
+              {bill?.gst > 0 && (
+                <BillLine
+                  label={`GST${gstSettings?.percentage ? ` ${gstSettings.percentage}%` : ""} (CGST + SGST)${gstInclusive ? ", included in prices" : ""}`}
+                  value={money(bill.gst)}
+                />
               )}
-
-              {isOfferApplied && discount > 0 && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-text-secondary flex items-center gap-1.5">
-                    Offer discount
-                    <Sparkles size={12} className="text-primary" />
-                  </span>
-                  <span className="font-semibold text-primary">-₹{discount}</span>
-                </div>
-              )}
+              {Boolean(bill?.roundOff) && <BillLine label="Round off" value={money(bill.roundOff)} />}
             </div>
 
             <div className="border-t border-dashed border-border-light pt-4">
@@ -685,9 +655,19 @@ export default function TableSession() {
                   Total Bill
                 </span>
                 <span className="text-xl font-extrabold text-text-primary">
-                  ₹{grandTotal}
+                  {money(bill?.total)}
                 </span>
               </div>
+              {bill?.total > 0 && (
+                <button
+                  type="button"
+                  onClick={handleRequestBill}
+                  disabled={billBusy || bill.billRequested}
+                  className="mt-4 w-full min-h-11 rounded-2xl bg-primary text-white font-display text-xs font-bold active:scale-[0.98] transition disabled:opacity-60"
+                >
+                  {bill.billRequested ? "Bill requested" : billBusy ? "Asking..." : "Ask for the bill"}
+                </button>
+              )}
               <p className="text-[11px] text-text-muted text-center pt-3 border-t border-dashed border-border-light/60 mt-3">
                 Please pay at counter when you finish dining. Restaurant staff will close the session.
               </p>
@@ -806,7 +786,7 @@ export default function TableSession() {
               Reorder this round?
             </h3>
             <p className="text-xs text-text-muted mt-1">
-              Add all dishes from {activeOrder.orderNumber || "this round"} (₹{activeOrder.total}) to your cart?
+              Add all dishes from {activeOrder.orderNumber || "this round"} ({money(activeOrder.total)}) to your cart?
             </p>
             <div className="mt-4 flex items-center gap-2">
               <button

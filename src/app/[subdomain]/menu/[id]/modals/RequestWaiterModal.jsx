@@ -1,6 +1,6 @@
 "use client";
 
-import { getApiUrl } from "@/utils/apiUrl";
+import { tableApi } from "@/services/tableApi";
 import React, { useState, useEffect } from "react";
 import { 
   Bell, 
@@ -116,23 +116,13 @@ export default function RequestWaiterModal({ isOpen, onClose }) {
     }
 
     setSubmitting(true);
-    const apiUrl = getApiUrl();
-
     try {
-      const res = await fetch(`${apiUrl}/orders/public/request-waiter`, {
+      const { ok, json } = await tableApi("/orders/public/request-waiter", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          subdomain,
-          tableId: resolvedTableId,
-          serviceType: selectedService,
-          note: note.trim(),
-        }),
+        body: { subdomain, tableId: resolvedTableId, serviceType: selectedService, note: note.trim() },
       });
 
-      const json = await res.json().catch(() => null);
-
-      if (res.ok && json?.success) {
+      if (ok) {
         setSuccess(true);
         try {
           localStorage.setItem(`kuchaur_last_waiter_req_${resolvedTableId}`, String(Date.now()));
@@ -140,7 +130,7 @@ export default function RequestWaiterModal({ isOpen, onClose }) {
         } catch (e) {
           // ignore
         }
-        toast.success(`🛎️ Waiter requested for ${displayTable}! Staff has been notified.`);
+        toast.success(json.message);
         setTimeout(() => {
           setSuccess(false);
           onClose();

@@ -13,6 +13,7 @@ export default function ChangeTableModal() {
     pendingTableShift,
     clearPendingTableShift,
     changeTable,
+    openOffersModal,
     verifiedRestaurant,
   } = useMenuOrder();
 
@@ -30,6 +31,7 @@ export default function ChangeTableModal() {
       setLoading(false);
       if (!result.ok) {
         toast.error(result.error || "Failed to shift table.");
+        if (result.errorType === "MOBILE_NOT_VERIFIED") openOffersModal("phone");
         return;
       }
       toast.success(`Table switched to ${toTableName}! Your orders have been moved.`);

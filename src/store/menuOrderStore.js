@@ -1,18 +1,64 @@
 "use client";
 
 import { getApiUrl } from "@/utils/apiUrl";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { toast } from "sonner";
+import { readDinerToken, saveDinerToken, tableApi } from "@/services/tableApi";
 
 const STORAGE_KEY = "menu-order-v1";
 
+// A cart left on the phone is kept through a refresh, but not until the next visit.
+const CART_KEEP_MS = 3 * 60 * 60 * 1000;
+
 const initialMobile = {
-  number: "",
+  number: "", // this phone's own number
+  masked: "", // the hidden form of the number that owns the table's bill
   otpSent: false,
-  verified: false,
+  verified: false, // may order at this table
+  joined: false, // ordering on a bill that another guest's number opened
 };
+
+const AUTO_OFFER = { mode: "auto", offerId: null };
+
+/**
+ * Works out who this phone is for the table it is at. A number counts as verified only with
+ * the server's OTP proof, or when the table already has a verified guest to order with.
+ */
+function resolveMobile(session, current = initialMobile) {
+  const diner = readDinerToken();
+  const joined = !diner && Boolean(session?.hasVerifiedOwner);
+  return {
+    ...current,
+    number: diner?.number || current.number || "",
+    masked: session?.customerMobile || "",
+    verified: Boolean(diner) || joined,
+    joined,
+  };
+}
+
+/** Drops dishes that left the menu and takes the current price for the rest. */
+function reconcileCart(items, menuItems, combos) {
+  const byId = new Map([...menuItems, ...combos].map((d) => [String(d.id), d]));
+  const next = {};
+  const removed = [];
+  let repriced = false;
+  Object.entries(items || {}).forEach(([key, line]) => {
+    const dish = byId.get(String(line.id));
+    const variant = dish?.hasVariants && line.variantName
+      ? dish.variants.find((v) => v.name === line.variantName)
+      : null;
+    if (!dish || variant?.status === "unavailable" || (dish.hasVariants && line.variantName && !variant)) {
+      removed.push(line.title || line.name);
+      return;
+    }
+    const price = Number(variant ? variant.price : line.variantName ? line.price : dish.hasVariants ? line.price : dish.price);
+    if (price !== line.price) repriced = true;
+    next[key] = price === line.price ? line : { ...line, price };
+  });
+  return { items: next, removed, repriced };
+}
 
 function sanitizeOrderHistory(history) {
   if (!Array.isArray(history)) return [];
@@ -184,6 +230,17 @@ function deriveActiveOrder(session, orders, acknowledgedOrderIds = [], selectedO
   };
 }
 
+let quoteTicket = 0;
+
+const cartPayload = (items) =>
+  Object.values(items || {}).map(({ id, title, name, price, quantity, variantName }) => ({
+    id,
+    title: title || name,
+    price,
+    quantity,
+    variantName: variantName || null,
+  }));
+
 export const useMenuOrderStore = create(
   persist(
     (set, get) => ({
@@ -247,8 +304,11 @@ export const useMenuOrderStore = create(
       pendingTableShift: null, // { fromTableId, fromTableName, toTableId, toTableName }
       setPendingTableShift: (data) => set({ pendingTableShift: data }),
       clearPendingTableShift: () => set({ pendingTableShift: null }),
-      appliedOffer: null,
-      isOfferApplied: false,
+      offerChoice: AUTO_OFFER, // kept on the phone until the first order, then on the table's bill
+      offerList: [], // every running offer with what it saves on this table
+      quote: null, // the server's bill for the table plus this cart
+      quoteStatus: "idle", // 'idle' | 'loading' | 'ready' | 'error'
+      cartScope: null, // { restaurantId, at } the restaurant this cart belongs to
 
       reviews: [],
       reviewsLoading: false,
@@ -256,28 +316,44 @@ export const useMenuOrderStore = create(
       // ---------------------------------------------------------------
       // Offer actions
       // ---------------------------------------------------------------
-      setAppliedOffer: (offer) => {
-        const { mobile, openOffersModal } = get();
-        const cleanMobile = (mobile?.number || "").replace(/\D/g, "");
-        set({ appliedOffer: offer, isOfferApplied: true });
-        if (!mobile?.verified && cleanMobile.length < 10) {
-          toast.info("Offer selected! Enter your mobile number below to redeem it.");
+      // The server decides what an offer is worth, on the whole table's bill.
+      refreshQuote: async () => {
+        const state = get();
+        const restaurantId = state.verifiedRestaurant?.subdomain || state.verifiedRestaurant?.id;
+        if (!restaurantId || !state.tableId) return;
+        const ticket = ++quoteTicket;
+        set({ quoteStatus: state.quote ? "ready" : "loading" });
+        const { ok, json } = await tableApi("/public/offers/check-eligibility", {
+          method: "POST",
+          body: {
+            restaurantId,
+            tableId: state.tableId,
+            items: cartPayload(state.items),
+            offerChoice: state.offerChoice,
+          },
+        });
+        if (ticket !== quoteTicket) return; // a newer cart is already being priced
+        if (!ok) {
+          set({ quote: null, quoteStatus: "error" });
+          return;
         }
-        return true;
+        set({ offerList: json.data || [], quote: json.preview || null, quoteStatus: "ready" });
       },
-      removeOffer: () => set({ appliedOffer: null, isOfferApplied: false }),
-      applyOffer: () => {
-        const { mobile, appliedOffer, openOffersModal } = get();
-        const cleanMobile = (mobile?.number || "").replace(/\D/g, "");
-        if (!appliedOffer) {
-          toast.info("Please select an offer to apply.");
-          return false;
+
+      chooseOffer: async (mode, offerId = null) => {
+        const choice = { mode, offerId };
+        const state = get();
+        if (state.currentSession) {
+          const { ok, json } = await tableApi("/orders/public/session/offer", {
+            method: "POST",
+            body: { subdomain: state.verifiedRestaurant?.subdomain, tableId: state.tableId, ...choice },
+          });
+          if (!ok) return { ok: false, error: json?.message || "Could not change the offer. Please try again." };
+          if (json.data?.session) get().updateLiveSession(json.data.session, json.data.orders);
         }
-        set({ isOfferApplied: true });
-        if (!mobile?.verified && cleanMobile.length < 10) {
-          toast.info("Offer selected! Enter your mobile number below to redeem it.");
-        }
-        return true;
+        set({ offerChoice: choice });
+        await get().refreshQuote();
+        return { ok: true };
       },
 
       // ---------------------------------------------------------------
@@ -375,40 +451,18 @@ export const useMenuOrderStore = create(
           state.tableId;
         const sessionId = state.currentSession?._id;
 
-        const apiUrl = getApiUrl();
-        try {
-          const res = await fetch(`${apiUrl}/orders/public/session/favorite`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              subdomain,
-              tableId,
-              sessionId,
-              itemId,
-            }),
-          });
-          const json = await res.json().catch(() => null);
-
-          if (res.ok && json?.success && json?.data) {
-            set((s) => ({
-              favorites: Array.isArray(json.data.favorites)
-                ? json.data.favorites.map(String)
-                : s.favorites,
-              currentSession:
-                !s.currentSession && json.data.sessionId
-                  ? { _id: json.data.sessionId, status: "active", favorites: json.data.favorites }
-                  : s.currentSession
-                  ? { ...s.currentSession, favorites: json.data.favorites }
-                  : null,
-            }));
-          } else {
-            // Rollback optimistic update on server error
-            set({ favorites: previousFavorites });
-          }
-        } catch (err) {
-          console.error("Error toggling favorite on server:", err);
-          // Rollback on network failure
+        // Before the first order the phone keeps favourites and sends them with that order.
+        if (!sessionId) return;
+        const { ok, json } = await tableApi("/orders/public/session/favorite", {
+          method: "POST",
+          body: { subdomain, tableId, itemId },
+        });
+        if (!ok) {
           set({ favorites: previousFavorites });
+          return;
+        }
+        if (json.data?.persisted && Array.isArray(json.data.favorites)) {
+          set({ favorites: json.data.favorites.map(String) });
         }
       },
 
@@ -439,23 +493,15 @@ export const useMenuOrderStore = create(
         const isNewSession = !currentSessionId || (previousSessionId && String(previousSessionId) !== String(currentSessionId));
         const selectedId = isNewSession ? null : get().selectedOrderId;
         const derived = deriveActiveOrder(session, orders, acknowledgedIds, selectedId);
-        const sessionMobile = session?.customerMobile;
-        const sessionOffer = session?.appliedOffer || (orders || []).find((o) => o.appliedOffer)?.appliedOffer || null;
+        const resolvedMobile = resolveMobile(session, get().mobile);
 
-        // If session already has a customer mobile, link it as verified; otherwise clean initialMobile
-        const resolvedMobile = sessionMobile
-          ? {
-              number: sessionMobile,
-              otpSent: true,
-              verified: true,
-              name: session.customerName || "",
-            }
-          : get().mobile?.verified
-          ? get().mobile
-          : (get().mobile?.number ? { ...get().mobile } : initialMobile);
+        // Ask for the number as soon as the QR is scanned, unless this table can already order
+        const shouldOpenOffersModal = !resolvedMobile.verified && (resolvedMobile.number || "").length < 10;
 
-        // When a customer scans QR and session is new (no mobile yet), prompt verify popup!
-        const shouldOpenOffersModal = !sessionMobile && !get().mobile?.verified && (!get().mobile?.number || get().mobile.number.length < 10);
+        // Keep what was picked at this restaurant earlier in this visit
+        const restaurantId = String(restaurant?.id || restaurant?._id || "");
+        const scope = get().cartScope;
+        const sameVisit = scope?.restaurantId === restaurantId && Date.now() - scope.at < CART_KEEP_MS;
 
         // Derive completed order history strictly from the current table session's orders
         const sessionHistory = deriveSessionOrderHistory(orders);
@@ -506,12 +552,14 @@ export const useMenuOrderStore = create(
           selectedOrderId: selectedId || (derived ? derived.orderId : null),
           activeOrder: derived,
           orderHistory: sessionHistory,
-          items: isNewSession && !hasPrevOrders ? {} : get().items,
-          favorites: session?.favorites ? session.favorites.map(String) : [],
+          items: sameVisit ? get().items : {},
+          offerChoice: sameVisit && !session ? get().offerChoice || AUTO_OFFER : AUTO_OFFER,
+          cartScope: { restaurantId, at: Date.now() },
+          quote: null,
+          offerList: [],
+          favorites: session ? (session.favorites || []).map(String) : sameVisit ? get().favorites || [] : [],
           acknowledgedOrderIds: isNewSession && !hasPrevOrders ? [] : acknowledgedIds,
           mobile: resolvedMobile,
-          appliedOffer: sessionOffer || null,
-          isOfferApplied: Boolean(sessionOffer),
           offersModalOpen: shouldOpenOffersModal,
           pendingTableShift: shiftData,
           verificationStatus: "success",
@@ -535,8 +583,6 @@ export const useMenuOrderStore = create(
         const acknowledgedIds = get().acknowledgedOrderIds || [];
         const selectedId = get().selectedOrderId;
         const derived = deriveActiveOrder(session, orders, acknowledgedIds, selectedId);
-        const sessionMobile = session?.customerMobile;
-        const sessionOffer = session?.appliedOffer || (orders || []).find((o) => o.appliedOffer)?.appliedOffer || null;
         const sessionHistory = deriveSessionOrderHistory(orders);
 
         set((state) => ({
@@ -546,43 +592,9 @@ export const useMenuOrderStore = create(
           activeOrder: derived,
           orderHistory: sessionHistory,
           favorites: session?.favorites !== undefined ? (session.favorites || []).map(String) : state.favorites,
-          mobile: sessionMobile
-            ? {
-                number: sessionMobile,
-                otpSent: true,
-                verified: true,
-                name: session.customerName || state.mobile?.name || "",
-              }
-            : state.mobile?.verified ? state.mobile : initialMobile,
-          appliedOffer: sessionOffer || state.appliedOffer,
-          isOfferApplied: Boolean(sessionOffer || state.isOfferApplied),
-          offersModalOpen: sessionMobile ? false : state.offersModalOpen,
-        }));
-      },
-
-      handleCustomerSynced: (data) => {
-        const syncMobile = data?.customerMobile;
-        if (!syncMobile) return;
-        set((state) => ({
-          favorites: Array.isArray(data.favorites) ? data.favorites.map(String) : state.favorites,
-          mobile: {
-            ...state.mobile,
-            number: syncMobile,
-            otpSent: true,
-            verified: true,
-            name: data.customerName || state.mobile?.name || "",
-          },
-          appliedOffer: data.appliedOffer || state.appliedOffer,
-          isOfferApplied: Boolean(data.appliedOffer || state.isOfferApplied),
-          offersModalOpen: false,
-          currentSession: state.currentSession
-            ? {
-                ...state.currentSession,
-                customerMobile: syncMobile,
-                customerName: data.customerName || state.currentSession.customerName,
-                appliedOffer: data.appliedOffer || state.currentSession.appliedOffer,
-              }
-            : state.currentSession,
+          mobile: resolveMobile(session, state.mobile),
+          // Another phone at the table may have opened the bill while this one was asking for a number
+          offersModalOpen: session?.hasVerifiedOwner && state.offersModalContext !== "review" ? false : state.offersModalOpen,
         }));
       },
 
@@ -596,9 +608,10 @@ export const useMenuOrderStore = create(
           orderHistory: [],
           items: {},
           favorites: [],
-          mobile: initialMobile,
-          appliedOffer: null,
-          isOfferApplied: false,
+          mobile: resolveMobile(null, initialMobile),
+          offerChoice: AUTO_OFFER,
+          quote: null,
+          offerList: [],
         });
       },
 
@@ -614,40 +627,13 @@ export const useMenuOrderStore = create(
           get().tableId;
         if (!resolvedSubdomain || !resolvedTableId) return;
 
-        const apiUrl = getApiUrl();
-
-        try {
-          const res = await fetch(
-            `${apiUrl}/orders/public/session/${encodeURIComponent(resolvedSubdomain)}/${encodeURIComponent(resolvedTableId)}`,
-            { cache: "no-store" }
-          );
-          const json = await res.json().catch(() => null);
-
-          if (res.ok && json?.success) {
-            const { session, orders } = json.data;
-
-            // If session is null, cashier has ended/paid the session!
-            if (!session) {
-              if (get().currentSession) {
-                // Table is freed
-                get().endLiveSession();
-              }
-            } else {
-              const acknowledgedIds = get().acknowledgedOrderIds || [];
-              const selectedId = get().selectedOrderId;
-              const derived = deriveActiveOrder(session, orders, acknowledgedIds, selectedId);
-              set({
-                currentSession: session,
-                sessionOrders: orders || [],
-                selectedOrderId: selectedId || (derived ? derived.orderId : null),
-                activeOrder: derived,
-                favorites: session.favorites !== undefined ? (session.favorites || []).map(String) : get().favorites,
-              });
-            }
-          }
-        } catch (err) {
-          // Polling fails silently
-        }
+        const { ok, json } = await tableApi(
+          `/orders/public/session/${encodeURIComponent(resolvedSubdomain)}/${encodeURIComponent(resolvedTableId)}`
+        );
+        if (!ok) return; // tried again on the next tick
+        const { session, orders } = json.data;
+        if (session) get().updateLiveSession(session, orders);
+        else if (get().currentSession) get().endLiveSession(); // the counter closed this bill
       },
 
       // ---------------------------------------------------------------
@@ -750,7 +736,12 @@ export const useMenuOrderStore = create(
               currentSelected === "all" ||
               categories.some((c) => String(c.id) === String(currentSelected));
 
+            const cart = reconcileCart(get().items, menuItems, combos);
+            if (cart.removed.length) toast.info(`${cart.removed.join(", ")} is no longer available and was removed from your cart.`);
+            if (cart.repriced) toast.info("Some prices changed. Your cart shows the new prices.");
+
             set({
+              items: cart.items,
               categories,
               menuItems,
               combos,
@@ -839,7 +830,14 @@ export const useMenuOrderStore = create(
         })),
 
       setMobileNumber: (number) =>
-        set((state) => ({ mobile: { ...state.mobile, number } })),
+        set((state) => {
+          if (number === state.mobile.number) return state;
+          // A new number needs its own code
+          const diner = readDinerToken();
+          if (diner && diner.number !== number) saveDinerToken(null);
+          const mobile = resolveMobile(state.currentSession, { ...state.mobile, number, otpSent: false, devCode: undefined });
+          return { mobile };
+        }),
 
       sendOtp: async () => {
         const { number } = get().mobile;
@@ -882,83 +880,38 @@ export const useMenuOrderStore = create(
         }
       },
 
-      syncCustomerSession: async ({ mobile, name } = {}) => {
-        const rawNumber = mobile || get().mobile?.number;
-        if (!rawNumber) return { ok: false, error: "Mobile number is required" };
-
-        const cleanMobile = String(rawNumber).replace(/\D/g, "").slice(-10);
-        if (cleanMobile.length !== 10) {
-          return { ok: false, error: "Please enter a valid 10-digit mobile number" };
+      syncCustomerSession: async ({ name } = {}) => {
+        const state = get();
+        const { ok, json } = await tableApi("/orders/public/session/sync-customer", {
+          method: "POST",
+          body: {
+            subdomain: state.verifiedRestaurant?.subdomain,
+            tableId: state.tableId,
+            name: name || undefined,
+          },
+        });
+        if (!ok) {
+          return { ok: false, errorType: json?.errorType, error: json?.message || "Could not link your number to this table. Please try again." };
         }
-
-        const subdomain = get().verifiedRestaurant?.subdomain;
-        const tableId =
-          get().verifiedTable?.tableId ||
-          get().verifiedTable?.id ||
-          get().tableId;
-        const sessionId = get().currentSession?._id;
-
-        const appliedOffer = get().appliedOffer;
-        const apiUrl = getApiUrl();
-
-        try {
-          const res = await fetch(`${apiUrl}/orders/public/session/sync-customer`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              subdomain,
-              tableId,
-              sessionId,
-              mobile: cleanMobile,
-              name: name || get().mobile?.name || undefined,
-              appliedOffer: appliedOffer || undefined,
-            }),
-          });
-
-          const json = await res.json().catch(() => null);
-
-          if (res.ok && json?.success) {
-            const otherActive = json.data?.otherActiveTable;
-            set((state) => ({
-              favorites: Array.isArray(json.data?.favorites) ? json.data.favorites.map(String) : state.favorites,
-              mobile: {
-                ...state.mobile,
-                number: cleanMobile,
-                otpSent: true,
-                verified: true,
-                name: name || state.mobile?.name || json.data?.customerName || "",
-                customerData: json.data?.customer || null,
-              },
-              appliedOffer: json.data?.appliedOffer || state.appliedOffer,
-              isOfferApplied: Boolean(json.data?.appliedOffer || state.isOfferApplied),
-              pendingTableShift: otherActive
-                ? {
-                    fromTableId: otherActive.tableId,
-                    fromTableName: otherActive.tableName,
-                    toTableId: tableId,
-                    toTableName: state.tableName || "New Table",
-                    orderCount: otherActive.orderCount,
-                  }
-                : state.pendingTableShift,
-              currentSession: state.currentSession
-                ? {
-                    ...state.currentSession,
-                    customerMobile: cleanMobile,
-                    customerName: name || json.data?.customerName || state.currentSession.customerName,
-                    customerId: json.data?.customer?.id || state.currentSession.customerId,
-                    appliedOffer: json.data?.appliedOffer || state.currentSession.appliedOffer,
-                  }
-                : state.currentSession,
-              offersModalOpen: false,
-            }));
-            return { ok: true, data: json.data };
-          } else {
-            return { ok: false, error: json?.message || "Failed to link mobile number with session." };
-          }
-        } catch (err) {
-          console.error("Error syncing customer to session:", err);
-          return { ok: false, error: "Network error syncing mobile number." };
-        }
+        const { session, customer, favorites, otherActiveTable } = json.data;
+        set((s) => ({
+          favorites: s.currentSession
+            ? (favorites || []).map(String)
+            : Array.from(new Set([...(s.favorites || []), ...(favorites || []).map(String)])),
+          currentSession: session || s.currentSession,
+          mobile: { ...resolveMobile(session, s.mobile), name: name || customer?.name || "", customerData: customer || null },
+          pendingTableShift: otherActiveTable
+            ? {
+                fromTableId: otherActiveTable.tableId,
+                fromTableName: otherActiveTable.tableName,
+                toTableId: s.tableId,
+                toTableName: s.tableName || "New Table",
+                orderCount: otherActiveTable.orderCount,
+              }
+            : s.pendingTableShift,
+          offersModalOpen: false,
+        }));
+        return { ok: true, data: json.data };
       },
 
       verifyOtp: async (code) => {
@@ -986,13 +939,15 @@ export const useMenuOrderStore = create(
             };
           }
 
+          saveDinerToken(json.token);
           set((state) => ({
-            mobile: { ...state.mobile, verified: true },
+            mobile: { ...resolveMobile(state.currentSession, state.mobile), otpSent: false, devCode: undefined },
             offersModalOpen: false,
           }));
 
-          // Sync customer mobile to active session and Customer collection
-          return await get().syncCustomerSession();
+          // The number is verified now. Linking it to the table can also happen with the order.
+          const linked = await get().syncCustomerSession();
+          return { ok: true, data: linked.data };
         } catch (err) {
           console.error("verifyOtp error:", err);
           return { ok: false, error: "Network error verifying OTP." };
@@ -1001,7 +956,10 @@ export const useMenuOrderStore = create(
 
       skipLogin: () => set({ offersModalOpen: false }),
 
-      logoutMobile: () => set({ mobile: initialMobile }),
+      logoutMobile: () => {
+        saveDinerToken(null);
+        set((state) => ({ mobile: resolveMobile(state.currentSession, initialMobile) }));
+      },
 
       // ---------------------------------------------------------------
       // Change Table: Transfers active session and orders to new table
@@ -1010,268 +968,138 @@ export const useMenuOrderStore = create(
         const resolvedSubdomain = subdomain || get().verifiedRestaurant?.subdomain;
         const targetTableId = toTableId || get().pendingTableShift?.toTableId;
         const fromTableId = get().pendingTableShift?.fromTableId || get().tableId;
-        const mobileNumber = get().mobile?.number || get().currentSession?.customerMobile;
-        const cleanMobile = String(mobileNumber || "").replace(/\D/g, "").slice(-10);
-
-        if (!cleanMobile || cleanMobile.length !== 10) {
-          return { ok: false, error: "A valid 10-digit mobile number is required to shift tables." };
+        const { ok, json } = await tableApi("/orders/public/change-table", {
+          method: "POST",
+          body: { subdomain: resolvedSubdomain, fromTableId, toTableId: targetTableId },
+        });
+        if (!ok) {
+          return { ok: false, errorType: json?.errorType, error: json?.message || "Could not move your table. Please try again." };
         }
 
-        const apiUrl = getApiUrl();
-        try {
-          const res = await fetch(`${apiUrl}/orders/public/change-table`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              subdomain: resolvedSubdomain,
-              fromTableId,
-              toTableId: targetTableId,
-              mobile: cleanMobile,
-            }),
-          });
+        const { session, orders, table } = json.data;
+        const acknowledgedIds = get().acknowledgedOrderIds || [];
+        const derived = deriveActiveOrder(session, orders, acknowledgedIds, get().selectedOrderId);
+        const sessionHistory = deriveSessionOrderHistory(orders);
 
-          const json = await res.json().catch(() => null);
-          if (!res.ok || !json?.success) {
-            return { ok: false, error: json?.message || "Failed to shift table." };
-          }
+        const resolvedTableName =
+          table?.tableName ||
+          table?.tableNo ||
+          table?.name ||
+          get().pendingTableShift?.toTableName ||
+          "Table";
 
-          const { session, orders, table } = json.data;
-          const acknowledgedIds = get().acknowledgedOrderIds || [];
-          const derived = deriveActiveOrder(session, orders, acknowledgedIds, get().selectedOrderId);
-          const sessionHistory = deriveSessionOrderHistory(orders);
-
-          const resolvedTableName =
-            table?.tableName ||
-            table?.tableNo ||
-            table?.name ||
-            get().pendingTableShift?.toTableName ||
-            "Table";
-
-          set({
-            currentSession: session,
-            sessionOrders: orders || [],
-            activeOrder: derived,
-            orderHistory: sessionHistory,
-            tableId: table?._id || table?.id || targetTableId,
+        set({
+          currentSession: session,
+          sessionOrders: orders || [],
+          activeOrder: derived,
+          orderHistory: sessionHistory,
+          tableId: table?._id || table?.id || targetTableId,
+          tableName: resolvedTableName,
+          verifiedTable: {
+            ...get().verifiedTable,
+            ...table,
+            id: table?._id || table?.id || targetTableId,
+            tableId: String(table?._id || table?.id || targetTableId),
+            tableNo: table?.tableNo || resolvedTableName,
             tableName: resolvedTableName,
-            verifiedTable: {
-              ...get().verifiedTable,
-              ...table,
-              id: table?._id || table?.id || targetTableId,
-              tableNo: table?.tableNo || resolvedTableName,
-              tableName: resolvedTableName,
-            },
-            pendingTableShift: null,
-          });
+          },
+          pendingTableShift: null,
+        });
 
-          return { ok: true, data: json.data };
-        } catch (err) {
-          console.error("changeTable error:", err);
-          return { ok: false, error: "Network error while shifting tables." };
-        }
+        return { ok: true, data: json.data };
       },
 
       // ---------------------------------------------------------------
       // Place Order: Posts to live backend API & links to table session
       // ---------------------------------------------------------------
-      placeOrder: async ({ subdomain, tableId, mobile } = {}) => {
-        const {
-          items,
-          appliedOffer,
-          isOfferApplied,
-          verifiedRestaurant,
-          verifiedTable,
-        } = get();
-        const cartItems = Object.values(items);
-        if (cartItems.length === 0) return { ok: false, error: "Your cart is empty" };
-
+      placeOrder: async ({ subdomain, tableId } = {}) => {
+        const { items, verifiedRestaurant, isSubmittingOrder, offerChoice, currentSession, favorites } = get();
+        if (isSubmittingOrder) return { ok: false, error: "Your order is already being sent." };
+        if (Object.keys(items).length === 0) return { ok: false, error: "Your cart is empty" };
         if (verifiedRestaurant?.settings?.acceptOrders === false) {
           return { ok: false, error: "This restaurant is currently not accepting new orders." };
         }
 
-        const effectiveMobile =
-          mobile ||
-          (get().mobile?.verified
-            ? get().mobile.number
-            : get().mobile?.number || null);
-        const cleanDigits = (effectiveMobile || "").replace(/\D/g, "").slice(-10);
-
-        if (!cleanDigits || cleanDigits.length !== 10) {
-          toast.error("Please enter a valid 10-digit mobile number to place your order.");
-          return {
-            ok: false,
-            errorType: "MOBILE_REQUIRED",
-            error: "A valid 10-digit mobile number is mandatory to place your order.",
-          };
-        }
-
-        if (!get().mobile?.verified) {
-          toast.info("Please verify your mobile number with OTP to place your order.");
-          get().openOffersModal("phone");
-          return {
-            ok: false,
-            errorType: "MOBILE_NOT_VERIFIED",
-            error: "Please verify your mobile number with OTP before placing your order.",
-          };
+        const mobile = resolveMobile(currentSession, get().mobile);
+        if (!mobile.verified) {
+          set({ mobile });
+          return { ok: false, errorType: "MOBILE_NOT_VERIFIED", error: "Please verify your mobile number with OTP to place your order." };
         }
 
         set({ isSubmittingOrder: true });
-
         const resolvedSubdomain = subdomain || verifiedRestaurant?.subdomain;
-        const resolvedTableId =
-          tableId ||
-          verifiedTable?.tableId ||
-          verifiedTable?.id ||
-          get().tableId;
 
-        const subtotal = cartItems.reduce(
-          (sum, i) => sum + (i.price || 0) * (i.quantity || 1),
-          0
-        );
-
-        const canApplyOffer = isOfferApplied && appliedOffer && cleanDigits.length >= 10;
-
-        let discount = 0;
-        if (canApplyOffer) {
-          if (appliedOffer.type === "low_traffic" && appliedOffer.promotionMode === "menu_item") {
-            const matchingItem = cartItems.find((item) => {
-              const itemId = item.id || item.menuItemId;
-              const itemName = item.name || item.title;
-              return (
-                (appliedOffer.menuItemId && String(itemId) === String(appliedOffer.menuItemId)) ||
-                (appliedOffer.menuItemName && itemName && itemName.toLowerCase() === appliedOffer.menuItemName.toLowerCase())
-              );
-            });
-            const itemSpend = matchingItem
-              ? (Number(matchingItem.price) || 0) * (Number(matchingItem.quantity) || 1)
-              : 0;
-            if (appliedOffer.benefit?.type === "flat") {
-              discount = Math.min(Number(appliedOffer.benefit?.value) || 0, itemSpend);
-            } else {
-              const pct = Number(appliedOffer.benefit?.value) || 0;
-              discount = Math.round(((itemSpend * pct) / 100) * 100) / 100;
-            }
-          } else {
-            if (appliedOffer.benefit?.type === "flat") {
-              discount = Math.min(Number(appliedOffer.benefit.value) || 0, subtotal);
-            } else {
-              const pct = Number(appliedOffer.benefit?.value) || 0;
-              discount = Math.round(((subtotal * pct) / 100) * 100) / 100;
-            }
-          }
-        }
-
-        const apiUrl = getApiUrl();
-
-        // Retrieve GPS coordinates if geofencing is enabled on restaurant
-        let clientCoords = null;
+        // The server checks the distance. It needs a position only when the restaurant set its map location.
+        let coords = null;
         const geofence = verifiedRestaurant?.portalSettings?.operations?.geofencing;
-        if (geofence?.enabled && typeof window !== "undefined" && navigator?.geolocation) {
-          // Check if device coordinates were already verified on mount
-          const cached = get().locationStatus?.coords;
-          if (cached?.latitude && cached?.longitude) {
-            clientCoords = cached;
-          } else {
-            try {
-              clientCoords = await new Promise((resolve) => {
-                navigator.geolocation.getCurrentPosition(
-                  (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
-                  () => resolve(null),
-                  { enableHighAccuracy: true, timeout: 5000, maximumAge: 30000 }
-                );
-              });
-            } catch (e) {
-              clientCoords = null;
-            }
-          }
-
-          if (!clientCoords) {
-            set({ isSubmittingOrder: false });
-            toast.error("📍 Please turn on mobile device location / GPS to verify you are at the table before placing an order.");
-            return {
-              ok: false,
-              error: "Device location is required to verify table presence.",
-            };
-          }
+        if (geofence?.enabled && verifiedRestaurant?.location?.latitude && typeof window !== "undefined" && navigator?.geolocation) {
+          coords = await new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+              (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+              () => resolve(get().locationStatus?.coords || null),
+              { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 }
+            );
+          });
         }
 
-        try {
-          const res = await fetch(`${apiUrl}/orders/public/place-order`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              subdomain: resolvedSubdomain,
-              tableId: resolvedTableId,
-              customerLatitude: clientCoords?.latitude,
-              customerLongitude: clientCoords?.longitude,
-              items: cartItems.map(
-                ({ id, title, name, price, quantity, imageUrl, variantName }) => ({
-                  id,
-                  title: title || name,
-                  price,
-                  quantity,
-                  imageUrl,
-                  variantName: variantName || null,
-                })
-              ),
-              mobile: effectiveMobile,
-              appliedOffer: canApplyOffer ? appliedOffer : null,
-              discount,
-            }),
-          });
+        const { ok, status, json } = await tableApi("/orders/public/place-order", {
+          method: "POST",
+          body: {
+            subdomain: resolvedSubdomain,
+            tableId: tableId || get().tableId,
+            items: cartPayload(items),
+            customerLatitude: coords?.latitude,
+            customerLongitude: coords?.longitude,
+            ...(currentSession ? {} : { offerChoice, favorites }),
+          },
+        });
+        set({ isSubmittingOrder: false });
 
-          const json = await res.json().catch(() => null);
-
-          if (!res.ok || !json?.success) {
-            set({ isSubmittingOrder: false });
-            if (json?.errorType === "LOCATION_REQUIRED") {
-              toast.error(json.message || "Please allow device location to verify you are at the dining table.");
-            } else if (json?.errorType === "OUT_OF_RANGE") {
-              toast.error(json.message);
-              const isPathMode = typeof window !== "undefined" && window.location.pathname.startsWith(`/${resolvedSubdomain}`);
-              const websitePath = isPathMode ? `/${resolvedSubdomain}` : "/";
-              setTimeout(() => {
-                if (typeof window !== "undefined") window.location.replace(websitePath);
-              }, 1800);
-            }
-            return {
-              ok: false,
-              error: json?.message || "Failed to place order. Please try again.",
-            };
+        if (!ok) {
+          const errorType = json?.errorType;
+          if (errorType === "MOBILE_NOT_VERIFIED") {
+            saveDinerToken(null);
+            set((state) => ({ mobile: { ...state.mobile, verified: false, joined: false, otpSent: false } }));
+          } else if (errorType === "ITEM_UNAVAILABLE" || errorType === "PRICE_CHANGED") {
+            await get().fetchMenuData(resolvedSubdomain);
+          } else if (errorType === "TABLE_CLOSED") {
+            await get().pollTableSession(resolvedSubdomain, tableId);
+          } else if (status === 0) {
+            // The order may have reached the kitchen even though the reply was lost
+            await get().pollTableSession(resolvedSubdomain, tableId);
+            return { ok: false, error: "The connection dropped. Check the Table tab before sending the order again." };
           }
-
-          const { session, orders, order } = json.data;
-          const acknowledgedIds = get().acknowledgedOrderIds || [];
-          const newOrderId = order?._id
-            ? String(order._id)
-            : (orders && orders.length > 0 ? String(orders[orders.length - 1]._id || orders[orders.length - 1].id) : null);
-          const derived = deriveActiveOrder(session, orders, acknowledgedIds, newOrderId);
-
-          set({
-            items: {},
-            isCartExpanded: true,
-            currentSession: session,
-            sessionOrders: orders,
-            selectedOrderId: newOrderId,
-            activeOrder: derived,
-            isSubmittingOrder: false,
-          });
-
-          get().addPortalNotification({
-            id: `order_sent_${newOrderId || Date.now()}`,
-            title: `Order ${order?.orderNumber || ""} sent to kitchen!`.trim(),
-            body: `Total ₹${order?.total || 0} • We'll notify you as it cooks.`,
-          });
-
-          return { ok: true, data: json.data };
-        } catch (err) {
-          console.error("Error placing order:", err);
-          set({ isSubmittingOrder: false });
-          return {
-            ok: false,
-            error: "Network error. Please check your connection and try again.",
-          };
+          return { ok: false, errorType, error: json?.message || "Failed to place order. Please try again." };
         }
+
+        const { session, orders, order } = json.data;
+        const acknowledgedIds = get().acknowledgedOrderIds || [];
+        const newOrderId = order?._id
+          ? String(order._id)
+          : (orders && orders.length > 0 ? String(orders[orders.length - 1]._id || orders[orders.length - 1].id) : null);
+        const derived = deriveActiveOrder(session, orders, acknowledgedIds, newOrderId);
+
+        set((state) => ({
+          items: {},
+          isCartExpanded: true,
+          currentSession: session,
+          sessionOrders: orders,
+          selectedOrderId: newOrderId,
+          activeOrder: derived,
+          orderHistory: deriveSessionOrderHistory(orders),
+          favorites: (session?.favorites || []).map(String),
+          mobile: resolveMobile(session, state.mobile),
+          offerChoice: AUTO_OFFER,
+          quote: null,
+        }));
+
+        get().addPortalNotification({
+          id: `order_sent_${newOrderId || Date.now()}`,
+          title: `Order ${order?.orderNumber || ""} sent to kitchen!`.trim(),
+          body: `Total ₹${order?.total || 0} • We'll notify you as it cooks.`,
+        });
+
+        return { ok: true, data: json.data };
       },
 
       completeActiveOrder: (targetOrderId) => {
@@ -1393,9 +1221,10 @@ export const useMenuOrderStore = create(
       skipHydration: true,
       partialize: (state) => ({
         items: state.items,
-        // favorites, mobile, reviews & orderHistory are strictly table-session scoped and fetched live, NEVER persisted across sessions in localStorage
-        isOfferApplied: state.isOfferApplied,
-        appliedOffer: state.appliedOffer,
+        cartScope: state.cartScope,
+        offerChoice: state.offerChoice,
+        // Once a bill is open these live on the server. Before that the phone is the only copy.
+        favorites: state.currentSession ? [] : state.favorites,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
@@ -1405,7 +1234,6 @@ export const useMenuOrderStore = create(
           state.acknowledgedOrderIds = [];
           state.reviews = [];
           state.reviewsLoading = false;
-          state.favorites = [];
         }
       },
     }
@@ -1435,39 +1263,6 @@ export function useMenuOrder() {
     [cartItems]
   );
 
-  let offerDiscount = 0;
-  if (state.isOfferApplied && state.appliedOffer && subtotal > 0) {
-    const benefit = state.appliedOffer.benefit;
-    if (state.appliedOffer.type === "low_traffic" && state.appliedOffer.promotionMode === "menu_item") {
-      const matchingItem = cartItems.find((item) => {
-        const itemId = item.id || item.menuItemId;
-        const itemName = item.name || item.title;
-        return (
-          (state.appliedOffer.menuItemId && String(itemId) === String(state.appliedOffer.menuItemId)) ||
-          (state.appliedOffer.menuItemName && itemName && itemName.toLowerCase() === state.appliedOffer.menuItemName.toLowerCase())
-        );
-      });
-      const itemSpend = matchingItem
-        ? (Number(matchingItem.price) || 0) * (Number(matchingItem.quantity) || 1)
-        : 0;
-      if (benefit?.type === "flat") {
-        offerDiscount = Math.min(Number(benefit.value) || 0, itemSpend);
-      } else {
-        const pct = Number(benefit?.value) || 0;
-        offerDiscount = Math.round(((itemSpend * pct) / 100) * 100) / 100;
-      }
-    } else {
-      if (benefit?.type === "flat") {
-        offerDiscount = Math.min(Number(benefit.value) || 0, subtotal);
-      } else {
-        const pct = Number(benefit?.value) || 0;
-        offerDiscount = Math.round(((subtotal * pct) / 100) * 100) / 100;
-      }
-    }
-  }
-
-  const finalTotal = Math.max(0, subtotal - offerDiscount);
-
   const getItemsByCategory = (catId) =>
     (state.menuItems || []).filter(
       (i) => String(i.categoryId) === String(catId)
@@ -1490,9 +1285,8 @@ export function useMenuOrder() {
     totalItems,
     subtotal,
     mrpTotal,
-    offerDiscount,
-    finalTotal,
-    hasDiscount: mrpTotal > subtotal || offerDiscount > 0,
+    finalTotal: subtotal,
+    hasDiscount: mrpTotal > subtotal,
     getQuantity: (id) => {
       if (state.items[id]) return state.items[id].quantity;
       const matching = Object.values(state.items || {}).filter((i) => i.id === id);
@@ -1506,4 +1300,20 @@ export function useMenuOrder() {
     getItemById,
     bestsellerItems,
   };
+}
+
+/** Keeps the server's price for this table up to date while a screen that shows it is open. */
+export function useTableQuote() {
+  const items = useMenuOrderStore((s) => s.items);
+  const session = useMenuOrderStore((s) => s.currentSession);
+  const verified = useMenuOrderStore((s) => s.mobile?.verified);
+  const tableId = useMenuOrderStore((s) => s.tableId);
+  const key = JSON.stringify([
+    tableId, verified, session?._id, session?.subtotal, session?.total, session?.offerMode,
+    session?.appliedOffer?.name, cartPayload(items),
+  ]);
+  useEffect(() => {
+    const timer = setTimeout(() => useMenuOrderStore.getState().refreshQuote(), 250);
+    return () => clearTimeout(timer);
+  }, [key]);
 }
